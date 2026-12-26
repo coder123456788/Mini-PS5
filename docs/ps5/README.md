@@ -20,6 +20,9 @@ not transfer between tracks.
   prerequisites for Linux boot on 14.40 Slim, including verification
   of the 14.00/14.10 hypervisor patch claim, each labelled
   verified / hypothesis / blocker.
+- [TESTING-MATRIX.md](TESTING-MATRIX.md) — gated retail testing
+  matrix template (issue #13); empty and not scheduled until the
+  trigger watch fires, template alone satisfies no prerequisite.
 - [../BOOT-CHAIN.md](../BOOT-CHAIN.md) — boot architecture from secure
   processor and hypervisor to the Linux loader handoff, and why
   14.40 is blocked.

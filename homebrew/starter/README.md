@@ -22,9 +22,10 @@ and tested before any platform layer exists.
 | `src/fb.*` | Caller-owned RGBA8888 framebuffer, rects, 5x7 bitmap text |
 | `src/platform.*` | Platform abstraction, firmware version parse/compare, firmware query stub (reports unknown off-console) |
 | `src/hwinfo.*` | Two separate reports: documented PS5 Slim spec (labelled not-measured) and measured host-PC info (`hwinfo_host_query`, labelled host-measured / not a PS5) |
+| `src/bootmedia.*` | Pure-logic checker for the Linux USB boot-partition layout (`bzImage`, `initrd.img`, `cmdline.txt`, `vram.txt`) over an in-memory listing; no filesystem calls |
 | `src/main.c` | Demo wiring all modules together |
 
-Design rule: application modules (`app`, `input`, `fb`) make no
+Design rule: application modules (`app`, `input`, `fb`, `bootmedia`) make no
 platform calls. The platform-facing modules (`platform`, `hwinfo`,
 plus the file parts of `log`/`config`) are the only places that touch
 the host OS, and only through documented, portable interfaces:
@@ -51,6 +52,18 @@ the host OS, and only through documented, portable interfaces:
   the file is missing — a present-but-broken config is an error,
   not silently replaced.
 
+- **Boot-media checking** validates a caller-supplied listing of the
+  FAT32 boot partition against the layout in `docs/BOOT-MEDIA.md` /
+  `docs/BOOT-CHAIN.md`: `bzImage` and `initrd.img` are required,
+  `cmdline.txt`/`vram.txt` fall back to loader defaults when absent
+  (warning; an error with `require_text_files`), sizes must be sane
+  and fit the partition (500 MiB by default), and when the text
+  contents are supplied the `root=LABEL=...` label and VRAM size
+  (default `0x20000000` = 512 MB) are parsed and range-checked.
+  Issues come back as a bitmask with separate error/warning counts.
+  It checks layout only — it cannot make an unsupported firmware
+  boot Linux.
+
 A future platform layer supplies raw input, presents framebuffer
 pixels, and provides paths/sinks; application code stays unchanged.
 
@@ -58,7 +71,7 @@ pixels, and provides paths/sinks; application code stays unchanged.
 
 ```sh
 make        # build mini-ps5-starter
-make test   # unit tests: app + framework + platform/host
+make test   # unit tests: app + framework + platform/host + bootmedia
 make run    # run the demo (writes no files)
 make clean
 ```
@@ -73,8 +86,9 @@ The demo optionally takes a config file and a log file:
 Windows (MinGW): `mingw32-make EXE=.exe test`
 
 Everything builds with `-std=c11 -Wall -Wextra -Werror`. Tests cover
-the host-info parsers and measured-host report labelling, log
-rotation (including append accounting and `backups=0` truncation),
+the boot-media checker (missing/empty/truncated/oversize files,
+cmdline and vram parsing), the host-info parsers and measured-host
+report labelling, log rotation (including append accounting and `backups=0` truncation),
 and config-from-disk with missing-file fallback.
 
 ## Principles
