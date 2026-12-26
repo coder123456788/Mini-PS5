@@ -144,3 +144,23 @@ class CliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SeverityTests(unittest.TestCase):
+    def test_pro_only_1440_is_watch_not_trigger(self):
+        base = {"loader": {"supported": {"phat_slim": ["13.60"], "pro": ["13.60"]},
+                           "faq_ge_14_00": "no"}}
+        trig, watch, _ = upstream_check.compare(
+            base, {"phat_slim": ["13.60"], "pro": ["13.60", "14.40"]},
+            [], "no", [])
+        self.assertEqual(trig, [])
+        self.assertTrue(watch)
+
+    def test_acknowledged_suppresses_repeat(self):
+        base = {"loader": {"supported": {"phat_slim": ["13.60"]},
+                           "faq_ge_14_00": "no"},
+                "acknowledged": {"supported": ["14.40"],
+                                 "patches_hits": ["14.40 note"]}}
+        trig, watch, _ = upstream_check.compare(
+            base, {"phat_slim": ["13.60", "14.40"]}, [], "no",
+            ["14.40 note"])
+        self.assertEqual((trig, watch), ([], []))

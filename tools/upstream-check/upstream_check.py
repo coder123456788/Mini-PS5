@@ -15,11 +15,9 @@ sends no notifications, and collects no personal data. Exit 2 means
 never "support is proven" and never a reason to update a console.
 
 Exit codes:
-  0  no trigger (a non-trigger diff may still be printed)
-  2  trigger signal: 14.40 or any >=14.00 firmware appears in the
-     loader's supported list, the ">=14.00: No" FAQ answer changed or
-     disappeared, or the patches README gains a non-negated 14.xx
-     mention
+  0  no trigger/watch (acknowledged signals are suppressed)
+  2  trigger signal: exact 14.40 newly listed for phat_slim
+  3  watch: other >=14.00, wildcard, FAQ change, patches mention
   1  error: fetch failure, unreadable file, or unparseable README
 
 Python 3 standard library only.
@@ -166,9 +164,17 @@ def patches_signals(text):
 
 
 def compare(baseline, supported, signals, faq, patch_hits):
-    """Return (trigger_reasons, diff_lines)."""
-    reasons = []
-    diff = []
+    """Return (trigger_reasons, watch_reasons, diff_lines).
+
+    Trigger = exact 14.40 newly added for phat_slim and not
+    acknowledged in baseline. Everything else >=14.00 is watch.
+    Acknowledged entries (baseline["acknowledged"]) suppress
+    repeat alerts after manual verification.
+    """
+    reasons, watch, diff = [], [], []
+    ack = baseline.get("acknowledged", {})
+    ack_versions = set(ack.get("supported", []))
+    ack_patches = set(ack.get("patches_hits", []))
     base_supported = baseline["loader"]["supported"]
     for model in sorted(set(base_supported) | set(supported)):
         before = set(base_supported.get(model, []))
@@ -179,20 +185,23 @@ def compare(baseline, supported, signals, faq, patch_hits):
             diff.append("%s: added %s" % (model, ", ".join(added)))
         if removed:
             diff.append("%s: removed %s" % (model, ", ".join(removed)))
-        for version in sort_versions(after):
-            if version_key(version) >= (14, 0):
-                reasons.append(
-                    "%s lists %s as supported (>=14.00)" % (model, version))
-    reasons.extend(signals)
+        for version in added:
+            if version_key(version) >= (14, 0) and version not in ack_versions:
+                if model == "phat_slim" and version == "14.40":
+                    reasons.append("phat_slim newly lists 14.40 as supported")
+                else:
+                    watch.append("%s lists %s as supported (>=14.00, watch)"
+                                 % (model, version))
+    watch.extend(signals)
     base_faq = baseline["loader"].get("faq_ge_14_00", "no")
     if faq != base_faq:
         diff.append("FAQ >=14.00 answer: %s -> %s" % (base_faq, faq))
-        reasons.append(
-            "FAQ '>=14.00 supported?' answer changed from %r to %r"
-            % (base_faq, faq))
+        watch.append("FAQ '>=14.00 supported?' answer changed from %r to %r"
+                     % (base_faq, faq))
     for hit in patch_hits:
-        reasons.append("patches README mentions 14.xx: %s" % hit)
-    return reasons, diff
+        if hit not in ack_patches:
+            watch.append("patches README mentions 14.xx: %s" % hit)
+    return reasons, watch, diff
 
 
 def load_baseline(path):
@@ -205,7 +214,7 @@ def load_baseline(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Check ps5-linux upstream READMEs against baseline.json. "
-                    "Exit 0=no trigger, 2=possible trigger, 1=error.")
+                    "Exit 0=none, 2=trigger, 3=watch, 1=error.")
     parser.add_argument("--from-file", metavar="PATH",
                         help="read loader README from a local file (offline)")
     parser.add_argument("--patches-from-file", metavar="PATH",
@@ -254,7 +263,7 @@ def main(argv=None):
                     raise
                 warnings.append(str(exc))
 
-        reasons, diff = compare(baseline, supported, signals, faq, patch_hits)
+        reasons, watch, diff = compare(baseline, supported, signals, faq, patch_hits)
     except CheckError as exc:
         if args.json:
             print(json.dumps({"result": "error", "error": str(exc)}))
@@ -265,18 +274,19 @@ def main(argv=None):
     all_versions = sort_versions(
         v for versions in supported.values() for v in versions)
     result = {
-        "result": "trigger" if reasons else "no-trigger",
+        "result": "trigger" if reasons else ("watch" if watch else "no-trigger"),
         "baseline_checked": baseline.get("checked"),
         "supported": supported,
         "max_supported": all_versions[-1] if all_versions else None,
         "faq_ge_14_00": faq,
         "diff": diff,
         "trigger_reasons": reasons,
+        "watch_reasons": watch,
         "warnings": warnings,
     }
     if args.json:
         print(json.dumps(result, indent=2))
-    elif reasons or not args.quiet:
+    elif reasons or watch or not args.quiet:
         print("baseline: checked %s, max supported %s, 14.40 supported: no"
               % (baseline.get("checked"),
                  baseline["loader"].get("max_supported")))
@@ -298,9 +308,13 @@ def main(argv=None):
                   "docs/TRIGGER-WATCH.md before acting:")
             for reason in reasons:
                 print("  %s" % reason)
-        else:
+        if watch:
+            print("WATCH (not trigger):")
+            for reason in watch:
+                print("  %s" % reason)
+        if not reasons and not watch:
             print("no trigger: 14.40 / >=14.00 support has not appeared")
-    return 2 if reasons else 0
+    return 2 if reasons else (3 if watch else 0)
 
 
 if __name__ == "__main__":

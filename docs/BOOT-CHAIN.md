@@ -118,7 +118,7 @@ project confirms downgrades are impossible. [1]
 
 ## What would change the verdict
 
-Any one of the following, verified in a primary source, reopens the
+All trigger criteria together (see TRIGGER-WATCH.md), not any single announcement:
 question:
 
 1. The `ps5-linux-loader` project adds 14.40 (Slim) to its supported

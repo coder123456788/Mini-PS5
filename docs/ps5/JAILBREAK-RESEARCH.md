@@ -48,8 +48,15 @@ hypervisor escape covers 14.40, the known high-firmware hypervisor
 vulnerability is reported patched at 14.00 or 14.10 (exact firmware
 unpinned), and the primary Linux loader supports selected firmwares
 only up to 13.60 and answers "No" for 14.00 and higher [3][4][5].
-The chain therefore stops two stages short of Linux (see Gap
-analysis).
+The chain therefore stops two *hard external* stages short of Linux
+(HV escape, loader integration), with resume-handoff, per-firmware
+engineering and driver revalidation behind them (see Gap analysis).
+Evidence tiers: entry E2, kernel E2, HV below E0 (verified absence
+in checked sources), loader explicitly against, handoff/drivers
+untested on 14.40. Tiers: E0 claim, E1 primary listing, E2 retail
+demonstration exact fw+model, E3 integrated release meeting
+upstream support definition, E4 independent replication / own
+testing matrix. Boots != supported != ready here.
 
 ## Security boundaries (architectural level)
 
@@ -89,15 +96,18 @@ the same as tested coverage, and differences are noted.
 | Vulnerability / chain | Documented range | Status label | Notes |
 |---|---|---|---|
 | WebKit use-after-free in `CSSSegmentedFontFace::fontRanges()` | Heading 7.00–14.42; tested/working stated as 14.00–14.42, untested ≤ 13.60; not patched as of 14.42 [4] | Verified (range conflict flagged below) | Entry bug behind ElNino. Disclosed 2026-11-13; PS5 implementations Dec 2026 [4] |
-| ElNino chain (WebKit → kernel read/write → ELF loader / payload manager) | 14.00, 14.10, 14.20, 14.22, 14.23, 14.40, 14.42 listed supported [1] | Verified listing; **Experimental** maturity (days old, tethered/soft-mod, crash-prone reports are secondary — see below) | Repo at commit `e58691ef137a52636a1e100991cafd6851927a2f` when checked 2026-12-26 [1]. 14.40 port merged 2026-12-24; author reports retail Slim end-to-end test [2] |
+| ElNino chain (WebKit → kernel read/write → ELF loader / payload manager) | 14.00, 14.10, 14.20, 14.22, 14.23, 14.40, 14.42 listed supported [1] | Verified listing; **Experimental** maturity (days old, tethered/soft-mod, crash-prone reports are secondary — see below) | Repo at commit `e58691ef137a52636a1e100991cafd6851927a2f` when checked 2026-12-26 [1]. 14.40 author reports retail Slim end-to-end test [2]. No releases/tags, main-branch only. 14.42 added after; porter states he did not test 14.42 despite README credit for both [1][2]. Calibration partly 14.20 placeholders author states unread [2] |
 | Blu-Point (`libSceNet` / DHCPv6 chain, network entry) | Heading ≤ 14.23; tested 4.03–14.00; "maybe patched on 14.40", patched since 14.42 [4] | Verified as documented; 14.40 status **unknown** | Exploit-chains table lists a wider row with 14.40 explicitly untested [8] — unreconciled, see Conflicts |
 | BD-JB-EX (BD-J sandbox escape) | ≤ 14.42, not patched as of 14.42, but requires a kernel exploit to install [4] | Verified | Not a standalone entry to kernel; limited by kernel-exploit availability |
 | BD-JB-13.42 (BD-J sandbox escape) | ≤ 13.42, patched since 13.60 [4] | Verified | Historical for 14.40 |
 | BD-JB2 (BD-J path traversal) | ≤ 7.61, patched since 8.00 [4] | Verified | Historical |
 | BD-JB (original, TheFloW et al.) | ≤ 4.51, patched around 5.00 [4] | Verified | Historical |
-| Earlier WebKit bugs (e.g. `loadInSameDocument` UaF CVE-2022-22620 ≤ 5.50; CloneDeserializer UaF CVE-2023-28205 ≤ 7.61; JSC integer underflow CVE-2023-38600 ~6.00–8.60; CSSFontFaceSet 3.00–4.51) | As listed [4] | Verified | Historical entry points for low firmwares; none reaches 14.40 |
-| Savedata / game entries (Lua, Ren'Py/YARPE, mast1c0re PS2emu, Y2JB) | Various, mostly ≤ 13.60 in the capability table [5] | Verified (table-level) | Alternative userland entries on lower firmwares; no 14.40 kernel chain documented via these in sources checked |
-| Usermode hardening: syscalls/`libkernel` blocked from main user-mode apps | Since 8.00 [4] | Verified | Raises the bar for turning a userland bug into kernel escalation; context for why modern chains are longer |
+| Earlier WebKit bugs (e.g. `loadInSameDocument` UaF CVE-2022-22620 ≤ 5.50; CSSFontFaceSet 3.00–4.51) | As listed [4] | Verified | Historical entry points for low firmwares; none reaches 14.40 |
+| Savedata / game entries (Lua, Ren'Py/YARPE, mast1c0re PS2emu, Y2JB) | Capability table marks Lua/Yarpe/mast1c0re/Y2JB ✅ even 14.20-14.42, detail pages mostly ≤13.60 [4][5] | **Unreconciled** | Do not present either as settled; no 14.40 kernel chain documented via these |
+| Usermode hardening | Non-AF_UNIX sockets disabled in non-privileged PS4 apps since PS5 8.00; BD-J native execution requires kernel exploit since 6.00; sceKernelDlsym restrictions from 5.00 [4] | Verified | Three separate restrictions; do not merge into a blanket syscall block |
+| Kraken chain | 14.00-14.10 claimed; retail-verified by author on 14.00 only, 14.10 stack untested [12] | Experimental | Explains pre-ElNino 14.00/14.10 chains; does not cover 14.40 |
+| Slopkit WebKit / Galberik CSSFontFace | Slopkit tested 7.00-13.60 patched 14.00; Galberik v2 7.00-14.10 patched 14.20 [4] | Verified | Entries die before 14.40 |
+| Y2JB / Netflix app entries | Y2JB implementation 4.03-13.60 (heading wider, conflict); Netflix 4.03-12.40 patched 12.60 licence [4] | Verified, range conflict | Historical for 14.40 |
 
 ### Kernel (GameOS)
 
@@ -138,7 +148,7 @@ capability table marks Hypervisor ❌ / Linux ❌ for 14.20–14.42
 | Item | Documented range | Status label | Notes |
 |---|---|---|---|
 | Software vulnerability from HV leading to PSP memory / Secure Loader dump | ≤ 2.70, maybe patched since 3.00 [4] | Verified with hedge | Requires HV code execution first; candidate AMD CVEs listed on the wiki are explicitly "most probable", i.e. **Speculation** |
-| AMD PSP ROM dump (4800S Desktop Kit, same Zen 2 family) | Not a PS5 result; wiki heading "Untested" [4] | Experimental / not PS5 | Must not be cited as a PS5 PSP compromise |
+| AMD PSP ROM dump (4800S Desktop Kit; wiki: Xbox Series X APU family, untested on PS5) | Not a PS5 result; wiki heading "Untested" [4] | Experimental / not PS5 | Must not be cited as a PS5 PSP compromise |
 | Unclassified TheFloW vulnerability (neither user mode nor kernel; possibly HV/MP4/PSP) | ≤ ?7.61–9.40?, maybe patched 9.60/10.00 or hardware-only [4] | **Speculation** | Recorded only to prevent it being cited as a known 14.40 path; it is not one |
 
 **Verified architectural point:** the supported Linux boot on
@@ -151,8 +161,8 @@ gap for Linux — the hypervisor boundary is.
 
 | Project | Documented range | Status label | Notes |
 |---|---|---|---|
-| kstuff-ng (official, EchoStretch) | Releases declare 1.00–13.60 (v1.05 checked via release listing) [10] | Verified | Kernel/shell patches for fake packages; requires an existing exploit + loader [10]. 14.xx is outside the declared release range |
-| ElKerninoStuff (community kstuff-ng continuation, Fenix46) | 14.00–14.42 profiles; v0.1.5 latest release checked 2026-12-26 [11] | **Experimental** (community fork, days old, per-firmware verification uneven — e.g. one 14.20 item flagged unverified in its own notes [11]) | Proves kernel-level patching *inside GameOS* on 14.40 is being done publicly; proves nothing about HV/Linux |
+| kstuff-ng (official, EchoStretch) | Releases declare 1.00–13.60 (v1.05 checked via release listing) [10] | Verified | Kernel/shell patches for fake packages; requires an existing exploit + loader [10]. Main branch carries experimental 14.xx no-TF build, profiles 14.10/14.20/14.22/14.23 only — **not 14.40/14.42** — hardware-verified 14.10 only, FPKG mount/launch still to test. Premise: HV does not return kernel-mode #DB on 14.xx, evidence HV still enforcing, opposite of escape [10][13] |
+| ElKerninoStuff (community kstuff-ng continuation, Fenix46) | 14.00–14.42 profiles; v0.1.5 latest; repo now Fenix46/kstuff-ng-14.xx. 0.1.5 rest-mode fix verified 14.42, generalized to 14.40 by code location, 14.20 unverified [11]. Retail-game crash/rest panic reports primary but 14.23/14.42, not 14.40 [14] | **Experimental** (community fork, days old, per-firmware verification uneven — e.g. one 14.20 item flagged unverified in its own notes [11]) | Proves kernel-level patching *inside GameOS* on 14.40 is being done publicly; proves nothing about HV/Linux |
 | ps5-linux-loader | Selected Phat/Slim 3.00–13.60, Pro 11.00–13.60; FAQ: ≥ 14.00 "No"; no downgrade [3] | Verified (commit `14276a7bdbd735c3b87dcd80a7deabbf351aa0b3`) | "Leverages patched HV vulnerabilities" [3] — i.e. its HV bugs are already fixed in current firmware |
 
 ## Capabilities needed at each stage
@@ -181,7 +191,7 @@ jailbreak-plus-Linux chain on retail Slim 14.40:
    HV bypass would be required. Nothing in the sources checked
    announces one for 14.40. This single gap is sufficient to make
    Linux impossible today, regardless of everything below.
-2. **No loader support, and stated intent against it (Verified
+2. **No loader support (Verified
    blocker).** ps5-linux-loader lists nothing above 13.60 and
    answers "No" for ≥ 14.00, with no downgrade path [3]. Even a
    hypothetical HV escape would still need loader integration
@@ -240,9 +250,7 @@ jailbreak-plus-Linux chain on retail Slim 14.40:
   is meant.
 - **ElNino maturity.** "Supported" in its README [1] and Slim
   end-to-end success from its 14.40 porter [2] are primary-source
-  claims days after release. Independent replication and
-  long-run reliability were not established in the sources checked
-  for this document; treat as Experimental until they are.
+  claims days after release. Independent 14.40 success reported in tracker issue #65 (model unspecified) and implied by payload-repo retail 14.40 reports; Slim-specific replication and success rate remain unestablished [12]. Primary crash evidence concentrated 14.42, must not read as 14.40 data.
 - **Undocumented leak mechanism.** The 13.60–14.42 kernel info
   leak's mechanism is "To be documented" on the wiki, with a
   candidate offered as possibility [4]. Mechanism claims are
@@ -264,6 +272,31 @@ plus loader integration listing 14.40 for Slim with retail-hardware
 evidence and the ≥ 14.00 FAQ revised. A new jailbreak, kstuff
 release, fork, video, or "14.xx supported" headline without 14.40
 named does not.
+
+## Watchlist and trigger criteria
+
+Tier A decisive: ps5-linux-loader README/FAQ/releases/commits;
+ps5-linux-patches corroboration only. Tier B watch-closely:
+PSDevWiki Vulnerabilities/Exploit Chains/Serial Number guide
+(Exploit Chains page lags Vulnerabilities; absence there is not
+evidence), ps5-linux-image, pLinux5-NG monthly. Tier C context
+never alert: ElNino, kstuff projects, news/social.
+Trigger fires only all five: 14.40 named explicitly for Slim;
+HV basis working on 14.40; shipped release/default-branch commit
+with README/FAQ matching; retail hardware evidence 14.40;
+no update/downgrade requirement. HV announcement alone =
+watch-closely. False positives: ElNino itself, kstuff profiles,
+capability-table cells, heading ranges, forks, private claims,
+devkit, Pro/Phat/14.42-only.
+
+## Adjacent layers
+
+MP4/A53 code execution PoC ≤11.40 patched 11.60, HV-disabling
+chain only ≤4.51 [4]; relevant to kstuff patching, not HV/Linux.
+Secure Kernel SAMU bruteforce untested potentially ≤4.03
+(Speculation). Southbridge execution hardware/soldering only.
+Zen 2 side channels (EntrySign, Inception, Zenbleed etc) mostly
+untested on PS5 — Speculation, not a 14.40 path.
 
 ## Sources
 
@@ -301,3 +334,10 @@ reproduced here.
 11. Fenix46/kstuff-ng-14.23 releases (ElKerninoStuff 0.1.0–0.1.5;
     14.00–14.42 profiles) —
     <https://github.com/Fenix46/kstuff-ng-14.23/releases>
+12. ElNino issues #65/#42/#61; MotoSquid/PS5-Kraken-Jailbreak —
+    <https://github.com/BreadJS/elnino/issues/65>
+    <https://github.com/MotoSquid/PS5-Kraken-Jailbreak>
+13. EchoStretch/kstuff-ng README main (experimental 14.xx no-TF) —
+    <https://github.com/EchoStretch/kstuff-ng>
+14. ElKerninoStuff issues #14/#18 —
+    <https://github.com/Fenix46/kstuff-ng-14.xx/issues/14>
