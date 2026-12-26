@@ -46,6 +46,10 @@ not transfer between tracks.
 - [ELNINO-DEEP-DIVE.md](ELNINO-DEEP-DIVE.md) — exactly what ElNino
   provides on Slim 14.40, evidence tiers, HV routes assessed, and
   ranked missing capabilities to Linux.
+- [FEASIBILITY-14.40.md](FEASIBILITY-14.40.md) — privilege/boot
+  feasibility report: ElNino verified primary-source, privilege
+  matrix, HV research and patch conflict, dependency map
+  HV → kernel-text → handoff → loader → Linux, confidence levels.
 - [MISSING-CAPABILITIES.md](MISSING-CAPABILITIES.md) — ranked exact
   technical blockers for 14.40 Linux boot and readiness gates R1–R9
   beyond upstream support; upstream support alone is not readiness.
