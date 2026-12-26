@@ -46,6 +46,10 @@ not transfer between tracks.
 - [ELNINO-DEEP-DIVE.md](ELNINO-DEEP-DIVE.md) — exactly what ElNino
   provides on Slim 14.40, evidence tiers, HV routes assessed, and
   ranked missing capabilities to Linux.
+- [BASELINE-14.40.md](BASELINE-14.40.md) — reproducible baseline:
+  ElNino audit, theoretical vs reproduced combinations,
+  machine-readable privilege matrix + validator, HV tracker,
+  milestones not requiring HV bypass.
 - [FEASIBILITY-14.40.md](FEASIBILITY-14.40.md) — privilege/boot
   feasibility report: ElNino verified primary-source, privilege
   matrix, HV research and patch conflict, dependency map

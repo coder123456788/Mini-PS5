@@ -6,3 +6,7 @@ Helper scripts for research and development.
   checked-in baseline for any 14.40 / >=14.00 support signal
   (exit 0 = no trigger, 2 = trigger signal, 1 = error).
   See `docs/TRIGGER-WATCH.md`.
+
+- [`baseline/`](baseline/README.md) — machine-readable privilege
+  matrix for Slim 14.40 + validator enforcing no Linux/HV claim
+  without trigger evidence (39 tests).

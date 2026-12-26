@@ -1,0 +1,634 @@
+{
+  "baseline_id": "ps5-slim-14.40-privilege-baseline",
+  "capabilities": [
+    {
+      "evidence_tier": "E2",
+      "id": "webkit_native_execution",
+      "label": "WebKit native execution / syscall primitive",
+      "notes": "Entry chain described and run end-to-end by the 14.40 porter on a retail Slim. Early, tethered, reliability unquantified (not E4).",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "elnino-repo",
+        "elnino-14.40-porter-report",
+        "project-feasibility-14.40"
+      ],
+      "status": "available"
+    },
+    {
+      "evidence_tier": "E2",
+      "id": "kernel_data_read_write",
+      "label": "Kernel data read/write",
+      "notes": "Data-oriented primitive. Kernel data R/W is not kernel-text control and not hypervisor access.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "elnino-14.40-porter-report",
+        "project-feasibility-14.40"
+      ],
+      "status": "available"
+    },
+    {
+      "evidence_tier": "E2",
+      "id": "credential_security_flag_patching",
+      "label": "Process credential / security-flag patching",
+      "notes": "Porter verified uid/gid 0 and patched security flags on his retail Slim.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "elnino-14.40-porter-report",
+        "project-elnino-deep-dive"
+      ],
+      "status": "available"
+    },
+    {
+      "evidence_tier": "E2",
+      "id": "unsigned_elf_payload_execution",
+      "label": "Unsigned ELF payload execution",
+      "notes": "Payload loading inside PS5 OS. This is a homebrew entry result, not a hypervisor escape and not Linux support.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "elnino-repo",
+        "elnino-14.40-porter-report"
+      ],
+      "status": "available"
+    },
+    {
+      "evidence_tier": "E2",
+      "id": "fpkg_homebrew_signature_bypass",
+      "label": "FPKG/homebrew signature bypass",
+      "notes": "Not ElNino alone: separate community kstuff/ShadowMount+ layer, tested by the porter, ecosystem experimental (E2, approaching E3 in project docs; recorded conservatively as E2). FPKG working is not HV progress.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "elnino-14.40-porter-report",
+        "elkerninostuff-releases",
+        "project-feasibility-14.40"
+      ],
+      "status": "separate-experimental"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "arbitrary_ring0_kernel_code_execution",
+      "label": "Arbitrary ring-0 kernel code execution",
+      "notes": "No primary claim. Documented writes target data, credentials and page tables, not kernel instructions.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "project-feasibility-14.40"
+      ],
+      "status": "not-claimed"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "kernel_text_plaintext_read_write",
+      "label": "Kernel .text plaintext read/write (XOM defeat)",
+      "notes": "No primary claim; execute-only kernel text still enforced in checked sources.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "project-feasibility-14.40",
+        "psdevwiki-vulnerabilities"
+      ],
+      "status": "no"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "hypervisor_memory_vmcb_access",
+      "label": "Hypervisor memory/VMCB access and HV code execution",
+      "notes": "Not claimed by ElNino or the kstuff layer; hypervisor still enforcing.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "project-feasibility-14.40",
+        "project-elnino-deep-dive",
+        "psdevwiki-serial-number-guide"
+      ],
+      "status": "no"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "hypervisor_escape",
+      "label": "Hypervisor escape",
+      "notes": "Known HV bug class is <=13.60; patch boundary reported at 14.00 or 14.10 (exact firmware unreconciled), all sources place 14.40 beyond it. Mirrors top-level hv_escape=false.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "ps5-linux-loader",
+        "byepervisor-reborn",
+        "psdevwiki-vulnerabilities",
+        "psdevwiki-serial-number-guide",
+        "project-trigger-watch"
+      ],
+      "status": "no"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "bare_metal_control",
+      "label": "Bare-metal control (SVM/IOMMU/nested paging off)",
+      "notes": "Requires hypervisor compromise, which is not available on 14.40 in checked sources.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "project-feasibility-14.40"
+      ],
+      "status": "no"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "ps5_linux_loader_support",
+      "label": "ps5-linux-loader support for Slim 14.40",
+      "notes": "Loader lists selected firmwares to 13.60 and answers >=14.00 support with No; 14.40 is not listed. No downgrade.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "ps5-linux-loader",
+        "project-trigger-watch"
+      ],
+      "status": "no"
+    },
+    {
+      "evidence_tier": "E0",
+      "id": "linux_boot",
+      "label": "Linux boot",
+      "notes": "Not feasible with any publicly documented capability as of the checked date; the chain breaks at hypervisor access. Mirrors top-level linux_boot=false.",
+      "scope": {
+        "firmware": "14.40",
+        "hardware": "PS5 Slim"
+      },
+      "source_refs": [
+        "ps5-linux-loader",
+        "psdevwiki-serial-number-guide",
+        "project-feasibility-14.40",
+        "project-trigger-watch"
+      ],
+      "status": "no"
+    }
+  ],
+  "capability_statuses": [
+    "available",
+    "separate-experimental",
+    "not-claimed",
+    "no"
+  ],
+  "checked": "2026-12-26",
+  "combination_classifications": [
+    "reproduced",
+    "theoretical"
+  ],
+  "combinations": [
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E2",
+      "firmware": "14.40",
+      "hardware": "PS5 Slim",
+      "hv_escape": false,
+      "id": "slim-14.40-elnino-entry-kernel-payloads",
+      "linux_boot": false,
+      "notes": "Strongest 14.40 evidence: exact firmware+model end-to-end (E2, approaching E3; independent report does not consistently identify model). Success rate and SKU/revision coverage unknown, so not E4. Exact Slim SKU/revision of the porter unit undocumented.",
+      "reproduced_by": "external 14.40 porter on a retail Slim; not reproduced by this project",
+      "source_refs": [
+        "elnino-repo",
+        "elnino-14.40-porter-report",
+        "elnino-issue-65",
+        "project-elnino-deep-dive"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E2",
+      "firmware": "14.40",
+      "hardware": "PS5 Slim",
+      "hv_escape": false,
+      "id": "slim-14.40-kstuff-fpkg",
+      "linux_boot": false,
+      "notes": "Separate-experimental layer, not ElNino alone and not an HV escape. Official kstuff-ng releases end at 13.60.",
+      "reproduced_by": "external porter testing the separate kstuff layer; not reproduced by this project",
+      "source_refs": [
+        "elnino-14.40-porter-report",
+        "elkerninostuff-releases",
+        "kstuff-ng-official-releases"
+      ],
+      "subject": "kstuff_fpkg_homebrew"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E0",
+      "firmware": "14.40",
+      "hardware": "PS5 Slim",
+      "hv_escape": false,
+      "id": "slim-14.40-linux-boot",
+      "linux_boot": false,
+      "notes": "Would require a new, currently undisclosed HV vulnerability plus loader integration and retail testing. Speculation, not a known route.",
+      "source_refs": [
+        "ps5-linux-loader",
+        "project-feasibility-14.40",
+        "project-trigger-watch"
+      ],
+      "subject": "linux_boot"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E0",
+      "firmware": "14.40",
+      "hardware": "PS5 Slim",
+      "hv_escape": false,
+      "id": "slim-14.40-hv-escape",
+      "linux_boot": false,
+      "notes": "Known HV bug class patched before 14.40 (boundary 14.00 vs 14.10 unreconciled). No public 14.40 variant.",
+      "source_refs": [
+        "byepervisor-reborn",
+        "psdevwiki-vulnerabilities",
+        "psdevwiki-exploit-chains",
+        "psdevwiki-serial-number-guide"
+      ],
+      "subject": "hv_escape"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.40",
+      "hardware": "PS5 Phat",
+      "hv_escape": false,
+      "id": "phat-14.40-elnino-entry",
+      "linux_boot": false,
+      "notes": "Firmware is listed upstream, but the exact-model end-to-end evidence in checked sources is Slim. A Slim result is not widened to Phat.",
+      "source_refs": [
+        "elnino-repo",
+        "project-feasibility-14.40"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E0",
+      "firmware": "14.40",
+      "hardware": "PS5 Pro",
+      "hv_escape": false,
+      "id": "pro-14.40-elnino-entry",
+      "linux_boot": false,
+      "notes": "No Pro-specific 14.40 evidence in checked sources. A Slim result is not widened to Pro.",
+      "source_refs": [
+        "elnino-repo",
+        "project-feasibility-14.40"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.42",
+      "hardware": "PS5 Slim",
+      "hv_escape": false,
+      "id": "slim-14.42-elnino-entry",
+      "linux_boot": false,
+      "notes": "Listed upstream but not tested by the 14.40 porter; intermittent entry failures reported. Neighbouring-firmware listing is not 14.40 evidence and never a reason to update.",
+      "source_refs": [
+        "elnino-repo",
+        "elnino-issue-42",
+        "elnino-issue-61",
+        "project-feasibility-14.40"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.10",
+      "hardware": "PS5 Slim",
+      "hv_escape": false,
+      "id": "slim-14.10-hv-escape",
+      "linux_boot": false,
+      "notes": "Conflicting reporting: one capability table marks 14.00-14.10 HV yes/Linux no while other sources place the patch at 14.00. Unreconciled; recorded as theoretical with hv_escape=false, not as reproduced. All versions place 14.40 beyond the boundary.",
+      "source_refs": [
+        "psdevwiki-vulnerabilities",
+        "psdevwiki-exploit-chains",
+        "psdevwiki-serial-number-guide",
+        "project-feasibility-14.40"
+      ],
+      "subject": "hv_escape"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E3",
+      "firmware": "13.60",
+      "hardware": "PS5 Slim",
+      "hv_escape": true,
+      "id": "slim-13.60-linux-boot",
+      "linux_boot": true,
+      "notes": "Contrast row only: selected firmwares to 13.60 are upstream-supported. Support at 13.60 is not evidence for 14.40, and downgrading is impossible.",
+      "reproduced_by": "upstream ps5-linux project on supported firmwares; not this project's 14.40 target",
+      "source_refs": [
+        "ps5-linux-loader",
+        "byepervisor-reborn"
+      ],
+      "subject": "linux_boot"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E3",
+      "firmware": "13.60",
+      "hardware": "PS5 Phat",
+      "hv_escape": true,
+      "id": "phat-13.60-linux-boot",
+      "linux_boot": true,
+      "notes": "Contrast row only. A Phat/13.60 result says nothing about Slim 14.40.",
+      "reproduced_by": "upstream ps5-linux project on supported firmwares; not this project's 14.40 target",
+      "source_refs": [
+        "ps5-linux-loader",
+        "byepervisor-reborn"
+      ],
+      "subject": "linux_boot"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E3",
+      "firmware": "13.60",
+      "hardware": "PS5 Pro",
+      "hv_escape": true,
+      "id": "pro-13.60-linux-boot",
+      "linux_boot": true,
+      "notes": "Contrast row only. A Pro/13.60 result says nothing about Slim 14.40.",
+      "reproduced_by": "upstream ps5-linux project on supported firmwares (Pro selected 11.00-13.60); not this project's 14.40 target",
+      "source_refs": [
+        "ps5-linux-loader",
+        "byepervisor-reborn"
+      ],
+      "subject": "linux_boot"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E2",
+      "firmware": "14.23",
+      "hardware": "PS5 Slim Digital",
+      "hv_escape": false,
+      "id": "slim-digital-14.23-elnino-entry",
+      "linux_boot": false,
+      "notes": "Community issue reproduction, worked then entry miss after restart. Not 14.40 evidence.",
+      "reproduced_by": "external community reporter; not this project",
+      "source_refs": [
+        "elnino-issue-7"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E2",
+      "firmware": "14.23",
+      "hardware": "PS5 Pro CFI-7000",
+      "hv_escape": false,
+      "id": "pro-14.23-elnino-entry",
+      "linux_boot": false,
+      "notes": "Community issue reproduction. Not widened to Pro 14.40.",
+      "reproduced_by": "external community reporter; not this project",
+      "source_refs": [
+        "elnino-issue-1"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "reproduced",
+      "evidence_tier": "E2",
+      "firmware": "14.42",
+      "hardware": "PS5 retail (model unstated)",
+      "hv_escape": false,
+      "id": "retail-unstated-14.42-elnino-entry",
+      "linux_boot": false,
+      "notes": "Community reproduction via workaround after retry; porter did not test 14.42. Never a reason to update from 14.40.",
+      "reproduced_by": "external community reporter; not this project",
+      "source_refs": [
+        "elnino-issue-42"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.00",
+      "hardware": "PS5 (model unspecified upstream)",
+      "hv_escape": false,
+      "id": "listed-14.00-elnino-entry",
+      "linux_boot": false,
+      "notes": "Upstream README lists firmware supported, no hardware-model matrix and no named-model reproduction in audited sources. Profile/upstream-claim tier only.",
+      "source_refs": [
+        "elnino-repo"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.10",
+      "hardware": "PS5 (model unspecified upstream)",
+      "hv_escape": false,
+      "id": "listed-14.10-elnino-entry",
+      "linux_boot": false,
+      "notes": "Upstream README lists firmware supported, no hardware-model matrix and no named-model reproduction in audited sources. Profile/upstream-claim tier only.",
+      "source_refs": [
+        "elnino-repo"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.20",
+      "hardware": "PS5 (model unspecified upstream)",
+      "hv_escape": false,
+      "id": "listed-14.20-elnino-entry",
+      "linux_boot": false,
+      "notes": "Upstream README lists firmware supported, no hardware-model matrix and no named-model reproduction in audited sources. Profile/upstream-claim tier only.",
+      "source_refs": [
+        "elnino-repo"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    },
+    {
+      "classification": "theoretical",
+      "evidence_tier": "E1",
+      "firmware": "14.22",
+      "hardware": "PS5 (model unspecified upstream)",
+      "hv_escape": false,
+      "id": "listed-14.22-elnino-entry",
+      "linux_boot": false,
+      "notes": "Upstream README lists firmware supported, no hardware-model matrix and no named-model reproduction in audited sources. Profile/upstream-claim tier only.",
+      "source_refs": [
+        "elnino-repo"
+      ],
+      "subject": "elnino_entry_kernel_payloads"
+    }
+  ],
+  "evidence_tiers": {
+    "E0": "claim or absence: no demonstrated capability in checked sources",
+    "E1": "public code and/or listing, without exact firmware+model end-to-end evidence",
+    "E2": "developer end-to-end test on exact firmware and model",
+    "E3": "independent replication on exact firmware (model identification may vary)",
+    "E4": "broad quantified reliability across units/variants with a success denominator"
+  },
+  "hv_escape": false,
+  "linux_boot": false,
+  "schema_version": 1,
+  "sources": [
+    {
+      "accessed": "2026-12-26",
+      "id": "elnino-repo",
+      "kind": "primary",
+      "title": "BreadJS/elnino repository (lists 14.40 supported)",
+      "url": "https://github.com/BreadJS/elnino"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "elnino-14.40-porter-report",
+      "kind": "primary",
+      "title": "ElNino 14.40 porter report: retail Slim end-to-end run",
+      "url": "https://sidharthify.tech/blogs/blog-25-12-26/"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "elnino-issue-65",
+      "kind": "primary",
+      "title": "ElNino issue 65: independent 14.40 working report, model unstated",
+      "url": "https://github.com/BreadJS/elnino/issues/65"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "elnino-issue-42",
+      "kind": "primary",
+      "title": "ElNino issue 42: intermittent entry failures on listed firmwares",
+      "url": "https://github.com/BreadJS/elnino/issues/42"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "elnino-issue-61",
+      "kind": "primary",
+      "title": "ElNino issue 61: intermittent entry failures on listed firmwares",
+      "url": "https://github.com/BreadJS/elnino/issues/61"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "elkerninostuff-releases",
+      "kind": "primary",
+      "title": "Fenix46/kstuff-ng-14.23 releases (experimental 14.xx kstuff layer)",
+      "url": "https://github.com/Fenix46/kstuff-ng-14.23/releases"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "kstuff-ng-official-releases",
+      "kind": "primary",
+      "title": "EchoStretch/kstuff-ng releases (official, 1.00-13.60)",
+      "url": "https://github.com/EchoStretch/kstuff-ng/releases"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "ps5-linux-loader",
+      "kind": "primary",
+      "title": "ps5-linux/ps5-linux-loader README and FAQ (selected firmwares to 13.60; >=14.00 not supported)",
+      "url": "https://github.com/ps5-linux/ps5-linux-loader"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "byepervisor-reborn",
+      "kind": "primary",
+      "title": "PS5Dev/Byepervisor-Reborn (known HV bug class, <=13.60)",
+      "url": "https://github.com/PS5Dev/Byepervisor-Reborn"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "psdevwiki-vulnerabilities",
+      "kind": "reference",
+      "title": "PSDevWiki Vulnerabilities (HV patch boundary reported 14.00 or 14.10)",
+      "url": "https://www.psdevwiki.com/ps5/index.php?title=Vulnerabilities"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "psdevwiki-exploit-chains",
+      "kind": "reference",
+      "title": "PSDevWiki Exploit Chains (Byepervisor NA on 14.00+)",
+      "url": "https://www.psdevwiki.com/ps5/Exploit_Chains"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "psdevwiki-serial-number-guide",
+      "kind": "reference",
+      "title": "PSDevWiki Serial Number guide capability table (14.20-14.42 Hypervisor/Linux no)",
+      "url": "https://www.psdevwiki.com/ps5/Serial_Number_guide"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "project-feasibility-14.40",
+      "kind": "project-doc",
+      "path": "docs/ps5/FEASIBILITY-14.40.md",
+      "title": "Project feasibility report: privilege matrix for Slim 14.40"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "project-elnino-deep-dive",
+      "kind": "project-doc",
+      "path": "docs/ps5/ELNINO-DEEP-DIVE.md",
+      "title": "Project ElNino deep-dive: capabilities and evidence tiers"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "project-trigger-watch",
+      "kind": "project-doc",
+      "path": "docs/TRIGGER-WATCH.md",
+      "title": "Project trigger watch: five criteria for a Linux-support verdict change"
+    },
+    {
+      "id": "elnino-issue-1",
+      "title": "ElNino issue #1 Pro CFI-7000 14.23",
+      "url": "https://github.com/BreadJS/elnino/issues/1",
+      "accessed": "2026-12-26",
+      "kind": "primary"
+    },
+    {
+      "id": "elnino-issue-7",
+      "title": "ElNino issue #7 Slim Digital 14.23",
+      "url": "https://github.com/BreadJS/elnino/issues/7",
+      "accessed": "2026-12-26",
+      "kind": "primary"
+    }
+  ],
+  "target": {
+    "firmware": "14.40",
+    "firmware_posture": "preserved; automatic updates off; never update for this project",
+    "hardware": "PS5 Slim"
+  },
+  "trigger_evidence": {
+    "checked": "2026-12-26",
+    "criteria": {
+      "explicit_14_40_slim_coverage": false,
+      "hypervisor_escape_basis": false,
+      "loader_integration_shipped": false,
+      "no_downgrade_or_update_requirement": false,
+      "retail_hardware_evidence": false
+    },
+    "notes": "Trigger has not fired (docs/TRIGGER-WATCH.md). A 14.40 homebrew entry, payload loader, kstuff/FPKG progress, fork, or secondary report is not trigger evidence. linux_boot/hv_escape may only become true when present is true, every criterion is true, and source_refs cite the primary source(s) verifying all five criteria.",
+    "present": false,
+    "source_refs": []
+  }
+}
