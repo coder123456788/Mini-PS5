@@ -8,12 +8,34 @@
 #include <stdio.h>
 #include <string.h>
 static uint32_t pixels[320*180];
-int main(void){
+/* Usage: mini-ps5-starter [config-file] [log-file]
+   Config file is optional: a missing file falls back to built-in
+   defaults. Log file is optional: when given, log lines also go to
+   it (rotating at 64 KiB, keeping 3 backups). With no arguments the
+   demo writes no files. */
+int main(int argc,char **argv){
  logger_t log; logger_init(&log,LOG_INFO,NULL,NULL);
- config_t cfg; config_init(&cfg);
- if(config_parse(&cfg,"# Mini PS5 defaults\nwidth=320\nheight=180\nvsync=true\ntitle=Mini PS5\n")<0){
-  logger_write(&log,LOG_ERROR,"config parse failed"); return 1;
+ log_file_sink_t file_sink;
+ int have_file_sink=0;
+ if(argc>2){
+  if(log_file_sink_open(&file_sink,argv[2],64*1024,3)==0){
+   have_file_sink=1;
+  }else{
+   logger_write(&log,LOG_WARN,"could not open log file %s, stderr only",argv[2]);
+  }
  }
+ config_t cfg; config_init(&cfg);
+ const char *defaults="# Mini PS5 defaults\nwidth=320\nheight=180\nvsync=true\ntitle=Mini PS5\n";
+ int parsed=argc>1?config_load_file_or_defaults(&cfg,argv[1],defaults)
+                  :config_parse(&cfg,defaults);
+ if(parsed<0){
+  logger_write(&log,LOG_ERROR,"config load failed");
+  if(have_file_sink) log_file_sink_close(&file_sink);
+  return 1;
+ }
+ if(argc>1)
+  logger_write(&log,LOG_INFO,"config: %d entries (file %s, defaults if missing)",
+               parsed,argv[1]);
  app_info_t info; app_info_init(&info); info.firmware_major=14; info.firmware_minor=40;
  char buf[160];
  if(app_greeting(&info,buf,sizeof buf)<0) return 1;
@@ -35,9 +57,23 @@ int main(void){
  printf("framebuffer: 320x180 checksum=%08x\n",fb_checksum(&fb));
  printf("host platform: %s, firmware query: %s\n",platform_name(platform_detect()),
         platform_firmware_query().known?"known":"unknown (stub)");
+ /* Measured host PC info and documented PS5 spec are separate
+    reports with separate sources; neither implies the other. */
+ host_hwinfo_t host;
+ char report[1024];
+ if(hwinfo_host_query(&host)==0&&
+    hwinfo_host_format_report(&host,report,sizeof report)>0)
+  printf("host hardware report (measured on this PC):\n%s",report);
+ else
+  printf("host hardware report: unavailable\n");
  hwinfo_t hw; hwinfo_ps5_slim_documented(&hw);
- char report[512];
- if(hwinfo_format_report(&hw,report,sizeof report)>0) printf("hardware report:\n%s",report);
+ if(hwinfo_format_report(&hw,report,sizeof report)>0)
+  printf("PS5 hardware report (documented spec):\n%s",report);
  logger_write(&log,LOG_INFO,"framework demo complete");
+ if(have_file_sink){
+  logger_t file_log; logger_init(&file_log,LOG_INFO,log_sink_file,&file_sink);
+  logger_write(&file_log,LOG_INFO,"framework demo complete");
+  log_file_sink_close(&file_sink);
+ }
  return 0;
 }

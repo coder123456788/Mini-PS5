@@ -16,27 +16,66 @@ and tested before any platform layer exists.
 | Module | Purpose |
 |---|---|
 | `src/app.*` | Platform/firmware identity and greeting logic |
-| `src/log.*` | Leveled logging with a replaceable sink |
-| `src/config.*` | `key=value` config parsing (int/bool/string, last wins) |
+| `src/log.*` | Leveled logging with a replaceable sink; file sink with size-based rotation (`log_file_sink_open`, `log_sink_file`) |
+| `src/config.*` | `key=value` config parsing (int/bool/string, last wins); load from disk with missing-file defaults fallback (`config_load_file`, `config_load_file_or_defaults`) |
 | `src/input.*` | Button state, press/release edges, axis deadzone |
 | `src/fb.*` | Caller-owned RGBA8888 framebuffer, rects, 5x7 bitmap text |
 | `src/platform.*` | Platform abstraction, firmware version parse/compare, firmware query stub (reports unknown off-console) |
-| `src/hwinfo.*` | Hardware info struct + text report; documented PS5 Slim spec, labelled not-measured |
+| `src/hwinfo.*` | Two separate reports: documented PS5 Slim spec (labelled not-measured) and measured host-PC info (`hwinfo_host_query`, labelled host-measured / not a PS5) |
 | `src/main.c` | Demo wiring all modules together |
 
-Design rule: no module makes platform calls. A future platform layer
-supplies raw input, presents framebuffer pixels, and provides a log
-sink; application code stays unchanged.
+Design rule: application modules (`app`, `input`, `fb`) make no
+platform calls. The platform-facing modules (`platform`, `hwinfo`,
+plus the file parts of `log`/`config`) are the only places that touch
+the host OS, and only through documented, portable interfaces:
+
+- **Host hwinfo** measures the PC the program runs on — never a
+  console. Linux reads `/proc/cpuinfo`, `/proc/meminfo`,
+  `/etc/os-release` and `uname(2)`; Windows uses
+  `GetNativeSystemInfo`, `GlobalMemoryStatusEx`, `RtlGetVersion`
+  and `PROCESSOR_IDENTIFIER`; other POSIX uses `uname(2)` +
+  `sysconf()`. Fields that cannot be measured stay `unknown`/`0`.
+  There is no PS5 detection: nothing off-console can detect one, so
+  none is faked. The pure text parsers (`hwinfo_parse_cpuinfo`,
+  `hwinfo_parse_meminfo`, `hwinfo_parse_os_release`) are unit-tested
+  without a real `/proc`.
+- **File logging** appends `[LEVEL] message` lines with portable
+  stdio, flushing every write (boot logs must survive a crash).
+  Rotation is size-based: when a line would exceed `max_bytes`, the
+  log shifts to `path.1`, `path.2`, … keeping the configured number
+  of backups (`0` truncates instead).
+- **Config from disk** takes a caller-supplied path.
+  `config_load_file` returns `-1` for a missing/unreadable file
+  (config left untouched) and `-2` for a read/parse error;
+  `config_load_file_or_defaults` parses built-in defaults only when
+  the file is missing — a present-but-broken config is an error,
+  not silently replaced.
+
+A future platform layer supplies raw input, presents framebuffer
+pixels, and provides paths/sinks; application code stays unchanged.
 
 ## Build and test
 
 ```sh
 make        # build mini-ps5-starter
-make test   # unit tests: app + framework
-make run    # run the demo
+make test   # unit tests: app + framework + platform/host
+make run    # run the demo (writes no files)
+make clean
+```
+
+The demo optionally takes a config file and a log file:
+
+```sh
+./mini-ps5-starter [config-file] [log-file]
+./mini-ps5-starter my.cfg boot.log   # missing my.cfg -> built-in defaults
 ```
 
 Windows (MinGW): `mingw32-make EXE=.exe test`
+
+Everything builds with `-std=c11 -Wall -Wextra -Werror`. Tests cover
+the host-info parsers and measured-host report labelling, log
+rotation (including append accounting and `backups=0` truncation),
+and config-from-disk with missing-file fallback.
 
 ## Principles
 

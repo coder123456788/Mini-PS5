@@ -1,5 +1,6 @@
 #include "config.h"
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 void config_init(config_t *cfg){ if(cfg) cfg->count=0; }
@@ -43,4 +44,42 @@ int config_get_bool(const config_t *cfg,const char *key,int fallback){
  if(strcmp(v,"1")==0||strcmp(v,"true")==0||strcmp(v,"yes")==0||strcmp(v,"on")==0) return 1;
  if(strcmp(v,"0")==0||strcmp(v,"false")==0||strcmp(v,"no")==0||strcmp(v,"off")==0) return 0;
  return fallback;
+}
+int config_load_file(config_t *cfg,const char *path){
+ if(!cfg||!path||!*path) return -1;
+ FILE *fp=fopen(path,"r");
+ if(!fp) return -1; /* missing/unreadable: cfg untouched, caller falls back */
+ size_t cap=8192,len=0;
+ char *buf=(char*)malloc(cap);
+ if(!buf){ fclose(fp); return -2; }
+ for(;;){
+  if(len+1>=cap){
+   if(cap>=(size_t)CONFIG_FILE_MAX_BYTES){ free(buf); fclose(fp); return -2; }
+   size_t next=cap*2;
+   if(next>(size_t)CONFIG_FILE_MAX_BYTES+1) next=(size_t)CONFIG_FILE_MAX_BYTES+1;
+   char *grown=(char*)realloc(buf,next);
+   if(!grown){ free(buf); fclose(fp); return -2; }
+   buf=grown; cap=next;
+  }
+  size_t want=cap-len-1;
+  size_t got=fread(buf+len,1,want,fp);
+  len+=got;
+  if(got<want){
+   if(ferror(fp)){ free(buf); fclose(fp); return -2; }
+   break; /* EOF */
+  }
+ }
+ fclose(fp);
+ buf[len]='\0';
+ int parsed=config_parse(cfg,buf);
+ free(buf);
+ return parsed<0?-2:parsed;
+}
+int config_load_file_or_defaults(config_t *cfg,const char *path,const char *defaults_text){
+ int parsed=config_load_file(cfg,path);
+ if(parsed==-1&&defaults_text){
+  int fallback=config_parse(cfg,defaults_text);
+  return fallback<0?-2:fallback;
+ }
+ return parsed;
 }

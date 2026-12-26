@@ -31,6 +31,6 @@ run: $(APP)
 	./$(APP)
 
 clean:
-	rm -f $(APP) $(TEST_APP) $(TEST_FW) $(TEST_PLAT) mini-ps5-starter test_app test_framework
+	rm -f $(APP) $(TEST_APP) $(TEST_FW) $(TEST_PLAT) mini-ps5-starter test_app test_framework test_platform
 
 .PHONY: all test run clean

@@ -9,6 +9,17 @@ static int sink_count; static char sink_last[256];
 static void sink(log_level_t level,const char *msg,void *user){
  (void)level;(void)user; sink_count++; snprintf(sink_last,sizeof sink_last,"%s",msg);
 }
+
+static int read_file(const char *path,char *buf,size_t cap){
+ FILE *fp=fopen(path,"r"); if(!fp) return -1;
+ size_t n=fread(buf,1,cap-1,fp); fclose(fp); buf[n]='\0'; return (int)n;
+}
+static int file_exists(const char *path){
+ FILE *fp=fopen(path,"r"); if(!fp) return 0; fclose(fp); return 1;
+}
+static void write_file(const char *path,const char *text){
+ FILE *fp=fopen(path,"w"); assert(fp); fputs(text,fp); fclose(fp);
+}
 int main(void){
  /* logging */
  logger_t log; logger_init(&log,LOG_WARN,sink,NULL); sink_count=0;
@@ -49,6 +60,67 @@ int main(void){
  assert(fb_draw_text(&fb,8,8,"PS5",FB_RGBA(255,255,255,255),1)==17);
  assert(fb_checksum(&fb)!=before);
  assert(fb_draw_text(&fb,0,0,NULL,0,1)==-1);
+
+ /* file logging sink + rotation ("[INFO] aaaa\n" is 12 bytes) */
+ const char *logpath="test_boot.log";
+ remove(logpath); remove("test_boot.log.1"); remove("test_boot.log.2");
+ log_file_sink_t fsink;
+ assert(log_file_sink_open(&fsink,"no_such_dir_xyz/boot.log",100,2)==-1);
+ log_file_sink_close(&fsink); /* safe after failed open */
+ assert(log_file_sink_open(&fsink,logpath,25,2)==0);
+ logger_t flog; logger_init(&flog,LOG_DEBUG,log_sink_file,&fsink);
+ assert(logger_write(&flog,LOG_INFO,"aaaa")==1);
+ assert(logger_write(&flog,LOG_INFO,"bbbb")==1); /* 24 bytes, no rotation yet */
+ assert(!file_exists("test_boot.log.1"));
+ assert(logger_write(&flog,LOG_INFO,"cccc")==1); /* would exceed 25: rotate */
+ char contents[512];
+ assert(read_file("test_boot.log.1",contents,sizeof contents)>0);
+ assert(strstr(contents,"aaaa") && strstr(contents,"bbbb") && !strstr(contents,"cccc"));
+ assert(read_file(logpath,contents,sizeof contents)>0);
+ assert(strstr(contents,"[INFO] cccc") && !strstr(contents,"aaaa"));
+ assert(logger_write(&flog,LOG_INFO,"dddd")==1);
+ assert(logger_write(&flog,LOG_INFO,"eeee")==1); /* rotate again */
+ assert(read_file("test_boot.log.2",contents,sizeof contents)>0);
+ assert(strstr(contents,"aaaa")); /* oldest kept in .2 */
+ assert(read_file("test_boot.log.1",contents,sizeof contents)>0);
+ assert(strstr(contents,"cccc") && strstr(contents,"dddd"));
+ assert(read_file(logpath,contents,sizeof contents)>0);
+ assert(strstr(contents,"eeee") && !strstr(contents,"cccc"));
+ log_file_sink_close(&fsink);
+ log_sink_file(LOG_INFO,"dropped, sink closed",NULL); /* must not crash */
+ /* append counts existing bytes; backups=0 truncates on rotation */
+ assert(log_file_sink_open(&fsink,logpath,20,0)==0);
+ assert(fsink.bytes_written==12); /* "[INFO] eeee\n" from before */
+ logger_init(&flog,LOG_DEBUG,log_sink_file,&fsink);
+ assert(logger_write(&flog,LOG_INFO,"ffff")==1); /* 12+12 > 20: truncate */
+ log_file_sink_close(&fsink);
+ assert(read_file(logpath,contents,sizeof contents)>0);
+ assert(strstr(contents,"ffff") && !strstr(contents,"eeee"));
+ remove(logpath); remove("test_boot.log.1"); remove("test_boot.log.2");
+
+ /* config from disk + missing-file fallback */
+ const char *cfgpath="test_config.cfg";
+ write_file(cfgpath,"# from disk\nwidth=1920\ntitle=Disk Config\n");
+ config_t disk; config_init(&disk);
+ assert(config_parse(&disk,"width=320\nheight=180\n")==2);
+ assert(config_load_file(&disk,cfgpath)==2);
+ assert(config_get_int(&disk,"width",0)==1920); /* file overrides */
+ assert(config_get_int(&disk,"height",0)==180); /* existing kept */
+ assert(strcmp(config_get(&disk,"title","?"),"Disk Config")==0);
+ config_t missing; config_init(&missing);
+ assert(config_load_file(&missing,"no_such_config_xyz.cfg")==-1);
+ assert(missing.count==0); /* untouched on missing file */
+ assert(config_load_file(&missing,NULL)==-1);
+ assert(config_load_file_or_defaults(&missing,"no_such_config_xyz.cfg",
+        "width=640\nvsync=false\n")==2);
+ assert(config_get_int(&missing,"width",0)==640);
+ assert(config_get_bool(&missing,"vsync",1)==0);
+ /* a present-but-broken config is an error, not silently defaulted */
+ write_file(cfgpath,"this line has no equals\n");
+ config_t broken; config_init(&broken);
+ assert(config_load_file(&broken,cfgpath)==-2);
+ assert(config_load_file_or_defaults(&broken,cfgpath,"width=1\n")==-2);
+ remove(cfgpath);
  puts("framework tests passed");
  return 0;
 }
