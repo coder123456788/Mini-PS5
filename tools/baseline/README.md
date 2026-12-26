@@ -64,3 +64,7 @@ together, keep `source_refs` pointing at primary sources, and run the
 validator plus tests before committing. A verdict change to
 `linux_boot: true` additionally requires the trigger watch to have
 fired in primary sources that day.
+
+Boundary operations + minimum Linux capabilities are in the
+matrix; render with `python3 tools/baseline/boundary_report.py`
+(`--check` validates only).

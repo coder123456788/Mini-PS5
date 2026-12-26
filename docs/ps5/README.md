@@ -54,6 +54,10 @@ not transfer between tracks.
   feasibility report: ElNino verified primary-source, privilege
   matrix, HV research and patch conflict, dependency map
   HV → kernel-text → handoff → loader → Linux, confidence levels.
+- [KERNEL-BOUNDARY-14.40.md](KERNEL-BOUNDARY-14.40.md) — what kernel
+  data R/W + payload execution provide vs what kernel-text/XOM/HV
+  still protect, safe offline validation, homebrew without HV,
+  minimum Linux capabilities.
 - [MISSING-CAPABILITIES.md](MISSING-CAPABILITIES.md) — ranked exact
   technical blockers for 14.40 Linux boot and readiness gates R1–R9
   beyond upstream support; upstream support alone is not readiness.

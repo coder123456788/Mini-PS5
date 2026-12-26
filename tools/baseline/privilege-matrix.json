@@ -1,5 +1,172 @@
 {
   "baseline_id": "ps5-slim-14.40-privilege-baseline",
+  "boundary_operations": [
+    {
+      "capability_ref": "kernel_data_read_write",
+      "enforcing_layer": "none-data-plane",
+      "evidence_tier": "E2",
+      "id": "read_kernel_data",
+      "label": "Read kernel data structures",
+      "notes": "Data plane only; does not imply reading kernel instructions.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "elnino-14.40-porter-report",
+        "project-feasibility-14.40"
+      ],
+      "verdict": "provided"
+    },
+    {
+      "capability_ref": "credential_security_flag_patching",
+      "enforcing_layer": "none-data-plane",
+      "evidence_tier": "E2",
+      "id": "write_kernel_data_credentials",
+      "label": "Write kernel data / process credentials",
+      "notes": "Porter verified uid/gid 0 and security-flag patching on retail Slim 14.40.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "elnino-14.40-porter-report"
+      ],
+      "verdict": "provided"
+    },
+    {
+      "capability_ref": "unsigned_elf_payload_execution",
+      "enforcing_layer": "none-userland",
+      "evidence_tier": "E2",
+      "id": "execute_unsigned_elf_payload",
+      "label": "Execute unsigned ELF payload in GameOS userland",
+      "notes": "Payload execution is userland code inside PS5 OS, not ring-0 and not bare metal.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "elnino-repo",
+        "ps5-payload-sdk",
+        "ps5-payload-elfldr"
+      ],
+      "verdict": "provided"
+    },
+    {
+      "capability_ref": "kernel_data_read_write",
+      "enforcing_layer": "guest-page-tables",
+      "evidence_tier": "E1",
+      "id": "disable_usermode_xom",
+      "label": "Disable usermode XOM via PTE edits",
+      "notes": "Documented generally for kernel R/W on PS5; not independently verified for Slim 14.40 by this project. Hypothesis/documented, not a verified experiment.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-xom"
+      ],
+      "verdict": "documented-unverified"
+    },
+    {
+      "capability_ref": "kernel_text_plaintext_read_write",
+      "enforcing_layer": "kernel-xom",
+      "evidence_tier": "E0",
+      "id": "read_kernel_text_plaintext",
+      "label": "Read kernel .text plaintext",
+      "notes": "Kernel XOM: disabling likely requires HV compromise or hardware attack (PSDevWiki).",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-xom",
+        "psdevwiki-hypervisor",
+        "specter-hardwear-2023"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "kernel_text_plaintext_read_write",
+      "enforcing_layer": "hypervisor-npt",
+      "evidence_tier": "E0",
+      "id": "write_kernel_text",
+      "label": "Write/patch kernel .text",
+      "notes": "HV nested paging protects kernel code integrity; data R/W does not cross it.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-hypervisor",
+        "specter-hardwear-2023"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "arbitrary_ring0_kernel_code_execution",
+      "enforcing_layer": "hypervisor-npt",
+      "evidence_tier": "E0",
+      "id": "execute_arbitrary_ring0_code",
+      "label": "Execute arbitrary ring-0 kernel code",
+      "notes": "No primary claim; documented ceiling is data-only attacks while HV intact.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "project-feasibility-14.40",
+        "specter-hardwear-2023"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "hypervisor_memory_vmcb_access",
+      "enforcing_layer": "hypervisor-intercept",
+      "evidence_tier": "E0",
+      "id": "modify_control_registers_msrs",
+      "label": "Freely modify CRs/MSRs (WP, SMAP/SMEP, EFER)",
+      "notes": "HV intercepts CR/MSR access; in-kernel HV detail is <=2.70 documented, extrapolated design labelled as such.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-hypervisor"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "hypervisor_memory_vmcb_access",
+      "enforcing_layer": "hypervisor-npt",
+      "evidence_tier": "E0",
+      "id": "modify_nested_page_tables",
+      "label": "Modify nested page tables / SLAT mappings",
+      "notes": "Guest PTE edits are shadowed by HV nested paging.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-hypervisor"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "hypervisor_escape",
+      "enforcing_layer": "hypervisor",
+      "evidence_tier": "E0",
+      "id": "access_hypervisor_memory_vmcb",
+      "label": "Access HV memory / VMCB, execute HV code",
+      "notes": "No public 14.40 route; HV unreadable with kernel R/W per SpecterDev talk.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-hypervisor",
+        "project-feasibility-14.40"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "hypervisor_memory_vmcb_access",
+      "enforcing_layer": "hypervisor-iommu",
+      "evidence_tier": "E0",
+      "id": "reprogram_iommu_dma",
+      "label": "Reprogram IOMMU / unrestricted DMA",
+      "notes": "IOMMU management moved to HV with hypercall interface.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "psdevwiki-hypervisor"
+      ],
+      "verdict": "protected"
+    },
+    {
+      "capability_ref": "linux_boot",
+      "enforcing_layer": "hypervisor",
+      "evidence_tier": "E0",
+      "id": "bare_metal_linux_handoff",
+      "label": "Bare-metal handoff to a Linux kernel",
+      "notes": "Requires HV crossing first; loader support stops at 13.60, FAQ No for >=14.00.",
+      "safe_validation": "Offline only: check this row against the cited primary/reference sources and the validator; no console experiment is required or recommended by this project.",
+      "source_refs": [
+        "ps5-linux-loader",
+        "project-kernel-boundary"
+      ],
+      "verdict": "protected"
+    }
+  ],
   "capabilities": [
     {
       "evidence_tier": "E2",
@@ -491,6 +658,43 @@
   },
   "hv_escape": false,
   "linux_boot": false,
+  "minimum_linux_capabilities": [
+    {
+      "capability_ref": "hypervisor_escape",
+      "id": "hv_crossing",
+      "label": "Hypervisor crossing on exact Slim 14.40",
+      "order": 1,
+      "status": "missing"
+    },
+    {
+      "capability_ref": "kernel_text_plaintext_read_write",
+      "id": "kernel_text_control",
+      "label": "Kernel .text control / XOM defeat",
+      "order": 2,
+      "status": "missing"
+    },
+    {
+      "capability_ref": "bare_metal_control",
+      "id": "bare_metal_handoff",
+      "label": "Bare-metal CPU/memory handoff (resume path)",
+      "order": 3,
+      "status": "missing"
+    },
+    {
+      "capability_ref": "ps5_linux_loader_support",
+      "id": "loader_port_14_40",
+      "label": "Linux loader integration for 14.40 Slim",
+      "order": 4,
+      "status": "missing"
+    },
+    {
+      "capability_ref": "linux_boot",
+      "id": "platform_validation",
+      "label": "Retail Slim hardware/driver validation matrix",
+      "order": 5,
+      "status": "missing"
+    }
+  ],
   "schema_version": 1,
   "sources": [
     {
@@ -599,18 +803,60 @@
       "title": "Project trigger watch: five criteria for a Linux-support verdict change"
     },
     {
-      "id": "elnino-issue-1",
-      "title": "ElNino issue #1 Pro CFI-7000 14.23",
-      "url": "https://github.com/BreadJS/elnino/issues/1",
       "accessed": "2026-12-26",
-      "kind": "primary"
+      "id": "elnino-issue-1",
+      "kind": "primary",
+      "title": "ElNino issue #1 Pro CFI-7000 14.23",
+      "url": "https://github.com/BreadJS/elnino/issues/1"
     },
     {
-      "id": "elnino-issue-7",
-      "title": "ElNino issue #7 Slim Digital 14.23",
-      "url": "https://github.com/BreadJS/elnino/issues/7",
       "accessed": "2026-12-26",
-      "kind": "primary"
+      "id": "elnino-issue-7",
+      "kind": "primary",
+      "title": "ElNino issue #7 Slim Digital 14.23",
+      "url": "https://github.com/BreadJS/elnino/issues/7"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "psdevwiki-hypervisor",
+      "kind": "reference",
+      "title": "PSDevWiki: Hypervisor (PS5)",
+      "url": "https://www.psdevwiki.com/ps5/index.php?title=Hypervisor"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "psdevwiki-xom",
+      "kind": "reference",
+      "title": "PSDevWiki: XOM (PS5)",
+      "url": "https://www.psdevwiki.com/ps5/XOM"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "specter-hardwear-2023",
+      "kind": "primary",
+      "title": "SpecterDev, Next-Gen Exploitation: Exploring the PS5 Security Landscape, hardwear.io USA 2023",
+      "url": "https://www.hardwear.io/usa-2023/speakers/specter.php"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "ps5-payload-sdk",
+      "kind": "primary",
+      "title": "ps5-payload-dev/sdk: SDK for PS5 payloads",
+      "url": "https://github.com/ps5-payload-dev/sdk"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "ps5-payload-elfldr",
+      "kind": "primary",
+      "title": "ps5-payload-dev/elfldr: ELF loader for jailbroken PS5s",
+      "url": "https://github.com/ps5-payload-dev/elfldr"
+    },
+    {
+      "accessed": "2026-12-26",
+      "id": "project-kernel-boundary",
+      "kind": "project-doc",
+      "path": "docs/ps5/KERNEL-BOUNDARY-14.40.md",
+      "title": "This project: kernel privilege boundary investigation"
     }
   ],
   "target": {

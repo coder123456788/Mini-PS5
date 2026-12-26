@@ -85,6 +85,14 @@ REQUIRED_CAPABILITIES = (
     "linux_boot",
 )
 
+BOUNDARY_VERDICTS = ("provided", "protected", "documented-unverified")
+REQUIRED_BOUNDARY_OPERATIONS = (
+    "read_kernel_data", "write_kernel_data_credentials",
+    "execute_unsigned_elf_payload", "read_kernel_text_plaintext",
+    "write_kernel_text", "execute_arbitrary_ring0_code",
+    "access_hypervisor_memory_vmcb", "bare_metal_linux_handoff",
+)
+
 FIRMWARE_RE = re.compile(r"^\d+\.\d{2}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
@@ -350,6 +358,65 @@ def validate_baseline(data, repo_root=None):
             errors.append(
                 f"{key}={data[key]} disagrees with capability {cid!r} "
                 f"status {cap.get('status')!r}")
+
+
+    # ---- boundary operations -------------------------------------------
+    # Kernel data R/W + payload execution (provided) must never be
+    # recorded as crossing kernel-text/XOM or hypervisor protections.
+    ops = data.get("boundary_operations")
+    if not isinstance(ops, list) or not ops:
+        errors.append("boundary_operations: must be a non-empty list")
+        ops = []
+    op_ids = set()
+    for i, op in enumerate(ops):
+        where = f"boundary_operations[{i}]"
+        if not isinstance(op, dict):
+            errors.append(f"{where}: must be an object"); continue
+        oid = op.get("id")
+        if not isinstance(oid, str) or not ID_RE.match(oid):
+            errors.append(f"{where}.id: must be a slug"); continue
+        where = f"boundary operation {oid!r}"
+        if oid in op_ids: errors.append(f"{where}: duplicate id")
+        op_ids.add(oid)
+        verdict = op.get("verdict")
+        if verdict not in BOUNDARY_VERDICTS:
+            errors.append(f"{where}: verdict must be one of {BOUNDARY_VERDICTS}")
+        tier_no = _tier_number(op.get("evidence_tier"))
+        if tier_no is None:
+            errors.append(f"{where}: evidence_tier must be E0-E4")
+        elif verdict == "provided" and tier_no < 2:
+            errors.append(f"{where}: 'provided' requires >=E2")
+        elif verdict == "protected" and tier_no != 0:
+            errors.append(f"{where}: 'protected' must carry E0")
+        elif verdict == "documented-unverified" and tier_no > 1:
+            errors.append(f"{where}: 'documented-unverified' at most E1")
+        cap = capability_by_id.get(op.get("capability_ref"))
+        if cap is None:
+            errors.append(f"{where}: capability_ref {op.get('capability_ref')!r} unknown")
+        elif verdict == "provided" and cap.get("status") not in ("available", "separate-experimental"):
+            errors.append(f"{where}: provided but capability {cap.get('id')!r} is {cap.get('status')!r}")
+        elif verdict == "protected" and cap.get("status") not in ("no", "not-claimed") and not trigger_complete:
+            errors.append(f"{where}: protected but capability {cap.get('id')!r} is {cap.get('status')!r}; crossing a protected boundary needs trigger evidence")
+        if not isinstance(op.get("enforcing_layer"), str) or not op["enforcing_layer"]:
+            errors.append(f"{where}: enforcing_layer required")
+        if not isinstance(op.get("safe_validation"), str) or "Offline" not in op["safe_validation"]:
+            errors.append(f"{where}: safe_validation must describe offline validation")
+        _check_source_refs(errors, where, op.get("source_refs"), source_ids)
+    for oid in REQUIRED_BOUNDARY_OPERATIONS:
+        if oid not in op_ids:
+            errors.append(f"boundary_operations: required row {oid!r} missing")
+    mins = data.get("minimum_linux_capabilities")
+    if not isinstance(mins, list) or not mins:
+        errors.append("minimum_linux_capabilities: must be a non-empty list")
+    else:
+        orders = [m.get("order") for m in mins if isinstance(m, dict)]
+        if orders != list(range(1, len(mins) + 1)):
+            errors.append("minimum_linux_capabilities: order must be 1..n")
+        for m in mins:
+            if isinstance(m, dict) and m.get("capability_ref") not in capability_by_id:
+                errors.append(f"minimum_linux_capabilities: unknown capability_ref {m.get('capability_ref')!r}")
+            if isinstance(m, dict) and m.get("status") not in ("missing", "present"):
+                errors.append("minimum_linux_capabilities: status missing/present")
 
     # ---- combinations --------------------------------------------------
     combinations = data.get("combinations")
