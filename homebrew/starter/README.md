@@ -20,6 +20,8 @@ and tested before any platform layer exists.
 | `src/config.*` | `key=value` config parsing (int/bool/string, last wins) |
 | `src/input.*` | Button state, press/release edges, axis deadzone |
 | `src/fb.*` | Caller-owned RGBA8888 framebuffer, rects, 5x7 bitmap text |
+| `src/platform.*` | Platform abstraction, firmware version parse/compare, firmware query stub (reports unknown off-console) |
+| `src/hwinfo.*` | Hardware info struct + text report; documented PS5 Slim spec, labelled not-measured |
 | `src/main.c` | Demo wiring all modules together |
 
 Design rule: no module makes platform calls. A future platform layer

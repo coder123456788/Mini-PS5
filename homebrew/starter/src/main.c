@@ -3,6 +3,8 @@
 #include "fb.h"
 #include "input.h"
 #include "log.h"
+#include "platform.h"
+#include "hwinfo.h"
 #include <stdio.h>
 #include <string.h>
 static uint32_t pixels[320*180];
@@ -31,6 +33,11 @@ int main(void){
  fb_draw_text(&fb,16,16,"MINI PS5",FB_RGBA(255,255,255,255),3);
  fb_draw_text(&fb,16,48,"OFF-CONSOLE",FB_RGBA(120,200,255,255),2);
  printf("framebuffer: 320x180 checksum=%08x\n",fb_checksum(&fb));
+ printf("host platform: %s, firmware query: %s\n",platform_name(platform_detect()),
+        platform_firmware_query().known?"known":"unknown (stub)");
+ hwinfo_t hw; hwinfo_ps5_slim_documented(&hw);
+ char report[512];
+ if(hwinfo_format_report(&hw,report,sizeof report)>0) printf("hardware report:\n%s",report);
  logger_write(&log,LOG_INFO,"framework demo complete");
  return 0;
 }
