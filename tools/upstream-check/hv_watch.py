@@ -10,14 +10,22 @@ For every new item (GitHub release/commit, wiki page change) it
 classifies the text and checks explicitly whether firmware 14.40 is
 affected:
 
-  trigger  HV vulnerability / escape / PoC text AND explicit,
-           non-negated 14.40 coverage from a tier-A primary source.
-           Means: start a fresh compatibility investigation.
-           Never means "proven", never a reason to update/touch the
+  trigger  Either (a) HV vulnerability / escape / PoC text, or
+           (b) HV identity/provenance evidence (build identifier,
+           image/version metadata, separately-loaded component
+           provenance, firmware-to-HV mapping, official HV-change
+           disclosure, reproducible 14.40 HV identification), AND
+           explicit, non-negated 14.40 coverage from a tier-A
+           primary source. Identity triggers require exact 14.40:
+           nearby firmware, ranges and 14.xx wildcards are watch
+           only, and package/kernel identifiers never count as HV
+           identity. Means: start a fresh investigation. Never
+           means "proven", never a reason to update/touch the
            console, and never updates the research baseline by itself.
   watch    HV-relevant or 14.40-relevant, but ambiguous (14.xx
-           wildcard, tier-B only, negated/patched wording, FPKG-only
-           progress). Recorded, no investigation triggered.
+           wildcard, nearby-firmware identity, tier-B only,
+           negated/patched wording, FPKG-only progress). Recorded,
+           no investigation triggered.
   ignore   Everything else.
 
 Dedupe: hv_state.json holds known/acknowledged item fingerprints.
@@ -68,6 +76,49 @@ NEGATION_RE = re.compile(
     r"not applicable|inapplicable|no hypervisor|no hv|without hypervisor)\b", re.IGNORECASE)
 SUPPORT_RE = re.compile(
     r"\b(support\w*|works on|tested on|firmware)\b", re.IGNORECASE)
+# Identity evidence must bind an identity noun to the hypervisor
+# itself. A package/PUP hash or a kernel build identifier elsewhere
+# in the text therefore cannot match: the HV subject is required
+# inside the same phrase.
+_IDENTITY_NOUN = (
+    r"(?:build\s+(?:id|identifier|hash|version|date|metadata)|"
+    r"image\s+(?:hash|sha-?256|version|metadata|identifier)|"
+    r"binary\s+(?:hash|sha-?256|version|identifier)|"
+    r"version\s+(?:string|metadata|identifier)|"
+    r"sha-?256|hash|measurement|provenance|identity|"
+    r"component\s+(?:provenance|identity|version|hash))")
+HV_IDENTITY_RE = re.compile(
+    r"\b(?:hypervisor|hv)\b[^.\n]{0,50}?\b" + _IDENTITY_NOUN + r"\b|"
+    r"\b" + _IDENTITY_NOUN + r"\b[^.\n]{0,50}?\b(?:hypervisor|hv)\b|"
+    r"\bseparately[-\s]loaded\s+(?:hypervisor|hv)\b[^.\n]{0,60}?"
+    r"\b(?:provenance|component|build|version|image|identified|"
+    r"origin|source)\b|"
+    r"\bfirmware[-\s]to[-\s](?:hypervisor|hv)\b[^.\n]{0,40}?"
+    r"\b(?:mapping|build|version)\b|"
+    r"\b(?:hypervisor|hv)\s+(?:build\s+)?mapping\b|"
+    r"\b(?:official|technical)\s+disclosure\b[^.\n]{0,80}?"
+    r"\b(?:hypervisor|hv)\b[^.\n]{0,60}?"
+    r"\b(?:change\w*|build|version|firmware)\b|"
+    r"\b(?:hypervisor|hv)\s+changes?\b[^.\n]{0,60}?"
+    r"\b(?:firmware|generation\w*|between)\b|"
+    r"\breproducib\w*\b[^.\n]{0,80}?\b(?:hypervisor|hv)\b"
+    r"[^.\n]{0,60}?\b(?:identif\w*|implementation|build|version)\b|"
+    r"\bidentif\w*\b[^.\n]{0,60}?\b(?:hypervisor|hv)\b"
+    r"[^.\n]{0,40}?\b(?:implementation|build|version)\b",
+    re.IGNORECASE)
+IDENTITY_NEGATION_RE = re.compile(
+    r"\b(unknown|undocumented|unidentified|unnamed|not\s+(?:identified|"
+    r"documented|known|named|provided)|no\s+(?:public\s+)?"
+    r"(?:hypervisor|hv)\s+(?:build|identity|version|hash)|"
+    r"identity\s+(?:is\s+)?(?:unknown|missing|undocumented))\b",
+    re.IGNORECASE)
+# Package/kernel identity subjects: recorded as a reason, never as
+# HV identity evidence.
+NON_HV_IDENTITY_RE = re.compile(
+    r"\b(?:system\s+software|update\s+package|package|pup|kernel)\b"
+    r"[^.\n]{0,50}?\b(?:build|version|hash|sha-?256|identifier|"
+    r"offsets?|profile)\b", re.IGNORECASE)
+FW_NEARBY_RE = re.compile(r"\b14\.(?:0\d|1\d|2\d|3\d|4[1-9]|[5-9]\d)\b")
 
 
 class WatchError(Exception):
@@ -89,6 +140,54 @@ def fetch(url, timeout):
             return response.read().decode(charset, errors="replace")
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise WatchError("fetch failed for %s: %s" % (url, exc)) from exc
+
+
+def classify_identity(text, tier):
+    """Classify HV identity/provenance evidence in one text.
+
+    Return (verdict, applicability, reasons):
+      verdict       'trigger' | 'watch' | 'none'
+      applicability 'exact-14.40' | 'nearby' | 'range' |
+                    'wildcard' | 'negated' | 'absent'
+    Trigger requires tier-A, exact explicit 14.40, HV-bound
+    identity evidence, and no unknown/undocumented negation near
+    that evidence. Nearby firmware is extrapolation, never exact.
+    """
+    matches = list(HV_IDENTITY_RE.finditer(text))
+    if not matches:
+        reasons = []
+        if NON_HV_IDENTITY_RE.search(text):
+            reasons.append("package/kernel identifier only: not HV "
+                           "identity evidence")
+        return "none", "absent", reasons
+    reasons = ["HV identity/provenance evidence"]
+    negated = any(
+        IDENTITY_NEGATION_RE.search(
+            text[max(0, m.start() - 80):m.end() + 80])
+        for m in matches)
+    if negated:
+        return "watch", "negated", reasons + [
+            "identity stated unknown/undocumented: no identification"]
+    if FW_1440_RE.search(text):
+        if tier.startswith("A"):
+            return "trigger", "exact-14.40", reasons + [
+                "exact 14.40, tier-A primary source: provenance "
+                "investigation required"]
+        return "watch", "exact-14.40", reasons + [
+            "exact 14.40 but tier-B compilation only: corroborate "
+            "in primary source"]
+    if FW_RANGE_1440_RE.search(text):
+        return "watch", "range", reasons + [
+            "firmware range, no exact 14.40 identification"]
+    if FW_WILDCARD_RE.search(text):
+        return "watch", "wildcard", reasons + [
+            "14.xx wildcard: 14.40 applicability ambiguous"]
+    if FW_NEARBY_RE.search(text):
+        return "watch", "nearby", reasons + [
+            "nearby firmware only: extrapolation to 14.40 not "
+            "established"]
+    return "watch", "absent", reasons + [
+        "no firmware applicability stated"]
 
 
 def classify(text, tier):
@@ -131,6 +230,14 @@ def classify(text, tier):
                 "tier-A primary source: fresh investigation required"]
         return "watch", fw, reasons + [
             "tier-B compilation only: corroborate in primary source"]
+    identity_verdict, _applicability, identity_reasons = \
+        classify_identity(text, tier)
+    if identity_verdict == "trigger":
+        return "trigger", fw, reasons + identity_reasons
+    if identity_verdict == "watch":
+        return "watch", fw, reasons + identity_reasons
+    if identity_reasons:
+        reasons = reasons + identity_reasons
     if hv or fw in ("explicit", "range", "wildcard"):
         if hv and fw == "wildcard":
             reasons.append("HV text but 14.40 coverage ambiguous")
@@ -200,12 +307,22 @@ def evaluate(items, state):
     for item in items:
         fp = fingerprint(item["source"], item["id"], item["title"])
         verdict, fw, reasons = classify(item["text"], item["tier"])
+        identity_verdict, identity_fw, _ = classify_identity(
+            item["text"], item["tier"])
+        category = ("identity" if identity_verdict != "none"
+                    else "vulnerability" if HV_RE.search(item["text"])
+                    else "none")
+        if identity_verdict != "none" and HV_RE.search(item["text"]):
+            category = "vulnerability+identity"
         results.append({
             "fingerprint": fp, "source": item["source"],
             "tier": item["tier"], "confidence": item["confidence"],
             "id": item["id"], "title": item["title"],
             "date": item["date"], "url": item["url"],
             "verdict": verdict, "fw_1440": fw, "reasons": reasons,
+            "category": category,
+            "identity_verdict": identity_verdict,
+            "identity_applicability": identity_fw,
             "duplicate": fp in known})
     fresh = [r for r in results if not r["duplicate"]]
     triggers = [r for r in fresh if r["verdict"] == "trigger"]
@@ -291,9 +408,12 @@ def main(argv=None):
             if group:
                 print(label + ":")
                 for r in group:
-                    print("  [%s %s conf=%s fw14.40=%s] %s %s\n    %s\n    %s"
+                    print("  [%s %s conf=%s fw14.40=%s category=%s "
+                          "identity=%s/%s] %s %s\n    %s\n    %s"
                           % (r["source"], r["date"] or "undated",
-                             r["confidence"], r["fw_1440"], r["id"],
+                             r["confidence"], r["fw_1440"],
+                             r["category"], r["identity_verdict"],
+                             r["identity_applicability"], r["id"],
                              r["title"], r["url"], "; ".join(r["reasons"])))
         if not triggers and not watches:
             print("no new HV disclosure affecting 14.40")

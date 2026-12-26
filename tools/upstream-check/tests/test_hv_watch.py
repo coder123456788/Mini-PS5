@@ -27,11 +27,36 @@ class Classify(unittest.TestCase):
   r,t,w=hv_watch.evaluate(items,{"known":[],"acknowledged":[fp]})
   self.assertNotIn("release:synthetic-trigger",{x["id"] for x in t})
   self.assertTrue(r[0]["duplicate"])
+ def test_identity_historical_no_trigger(self):
+  r,t,w=hv_watch.evaluate(load("hv-identity-historical.json"),{"known":[],"acknowledged":[]})
+  self.assertEqual(t,[])
+  by={x["id"]:x for x in r}
+  self.assertEqual(by["record:mewx-package"]["identity_applicability"],"negated")
+  self.assertEqual(by["commit:elnino-kernel"]["identity_verdict"],"none")
+  self.assertEqual(by["tree:fenix-offsets"]["identity_verdict"],"none")
+  self.assertEqual(by["record:nearby-identity"]["identity_applicability"],"nearby")
+ def test_identity_synthetic_exact_only_triggers(self):
+  r,t,w=hv_watch.evaluate(load("hv-identity-synthetic.json"),{"known":[],"acknowledged":[]})
+  self.assertEqual({x["id"] for x in t},{"release:identity-exact","release:identity-mapping"})
+  by={x["id"]:x for x in r}
+  self.assertEqual(by["page:identity-tier-b"]["verdict"],"watch")
+  self.assertEqual(by["release:identity-wildcard"]["identity_applicability"],"wildcard")
+  self.assertEqual(by["release:identity-range"]["identity_applicability"],"range")
+  self.assertEqual(by["release:package-only"]["identity_verdict"],"none")
+  self.assertTrue(all(x["category"]=="identity" for x in t))
+ def test_identity_unknown_and_official_change(self):
+  v,a,_=hv_watch.classify_identity("Official technical disclosure identifies hypervisor changes between firmware generations, including firmware 14.40.","A-primary")
+  self.assertEqual((v,a),("trigger","exact-14.40"))
+  v,a,_=hv_watch.classify_identity("Hypervisor build identity for firmware 14.40 is unknown.","A-primary")
+  self.assertEqual((v,a),("watch","negated"))
  def test_registry(self):
   reg=json.loads((HERE.parent/"hv_sources.json").read_text())
   self.assertEqual(reg["target"]["firmware"],"14.40")
   self.assertTrue(all(s["url"].startswith("https://") for s in reg["sources"]))
   self.assertTrue(any(s["tier"].startswith("A") for s in reg["sources"]))
+  ids={s["id"] for s in reg["sources"]}
+  self.assertTrue({"kstuff-ng-14xx","psdevwiki-hypervisor","mewx-firmware-list"} <= ids)
+  self.assertIn("kernel build identifiers/offsets",reg["identity_watch"]["never_counts"])
  def test_cli_offline_exit_codes(self):
   with tempfile.TemporaryDirectory() as td:
    state=Path(td)/"state.json"; state.write_text('{"known":[],"acknowledged":[]}')

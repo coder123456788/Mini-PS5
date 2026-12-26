@@ -1,5 +1,18 @@
 {
   "checked": "2026-12-26",
+  "identity_watch": {
+    "never_counts": [
+      "package/PUP identifiers",
+      "kernel build identifiers/offsets",
+      "nearby-firmware extrapolation"
+    ],
+    "target": "separately loaded PS5 Slim 14.40 hypervisor",
+    "trigger_requires": [
+      "tier-A primary source",
+      "exact explicit 14.40",
+      "HV-bound build/image/version/provenance evidence"
+    ]
+  },
   "sources": [
     {
       "confidence": "high",
@@ -32,14 +45,14 @@
       "url": "https://github.com/BreadJS/elnino"
     },
     {
+      "confidence": "high",
       "id": "ps5-blu-point",
-      "name": "Gl0ttis/ps5-blu-point",
       "kind": "github_repo",
+      "name": "Gl0ttis/ps5-blu-point",
       "repo": "Gl0ttis/ps5-blu-point",
-      "url": "https://github.com/Gl0ttis/ps5-blu-point",
-      "tier": "A-primary",
       "role": "Network RCE disclosure, not HV; explicitly tracks 14.40 as unknown/untested, patched 14.42. Watched for 14.40 resolution.",
-      "confidence": "high"
+      "tier": "A-primary",
+      "url": "https://github.com/Gl0ttis/ps5-blu-point"
     },
     {
       "confidence": "high",
@@ -68,6 +81,35 @@
       "role": "Compiled chain/capability table per firmware. Corroboration, never sole trigger evidence.",
       "tier": "B-compilation",
       "url": "https://www.psdevwiki.com/ps5/Exploit_Chains"
+    },
+    {
+      "confidence": "high",
+      "id": "kstuff-ng-14xx",
+      "kind": "github_repo",
+      "name": "Fenix46/kstuff-ng-14.23",
+      "repo": "Fenix46/kstuff-ng-14.23",
+      "role": "14.xx continuation with explicit 14.40 kernel profile; watched for primary HV identity/provenance or behaviour disclosures. Kernel offsets alone are not HV identity.",
+      "tier": "A-primary",
+      "url": "https://github.com/Fenix46/kstuff-ng-14.23"
+    },
+    {
+      "confidence": "medium",
+      "id": "psdevwiki-hypervisor",
+      "kind": "wiki_page",
+      "name": "PSDevWiki: Hypervisor",
+      "role": "Compiled HV architecture/generation history. Corroboration for HV identity/provenance, never sole trigger evidence.",
+      "tier": "B-compilation",
+      "url": "https://www.psdevwiki.com/ps5/Hypervisor"
+    },
+    {
+      "confidence": "medium",
+      "id": "mewx-firmware-list",
+      "kind": "github_repo",
+      "name": "MewX/ps5-official-firmware-list",
+      "repo": "MewX/ps5-official-firmware-list",
+      "role": "Official-package identity/checksums only. Package identity is not HV identity; watched only so package records are classified, never triggered as provenance.",
+      "tier": "B-compilation",
+      "url": "https://github.com/MewX/ps5-official-firmware-list"
     }
   ],
   "target": {
