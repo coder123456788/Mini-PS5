@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-26",
+  "firmware": "14.40",
+  "linux_boot": false,
+  "hv_escape": false,
+  "directions": [
+    {
+      "id": 1,
+      "name": "kernel-hv-interface",
+      "rank": 2,
+      "kill_met": false,
+      "evidence_quality": "medium",
+      "unknowns": [
+        "hypercall completeness",
+        "validation",
+        "MMIO"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "patch-resume-forensics",
+      "rank": 1,
+      "kill_met": false,
+      "evidence_quality": "high",
+      "unknowns": [
+        "fix scope",
+        "remediation status"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "dma-psp-audit",
+      "rank": 3,
+      "kill_met": true,
+      "evidence_quality": "low",
+      "unknowns": [
+        "per-device IOMMU",
+        "PSP mailbox"
+      ]
+    }
+  ],
+  "assumptions": {
+    "confirmed": [
+      "npt-authority",
+      "known-resume-class-closed-pre-14.40",
+      "loader-max-13.60"
+    ],
+    "weakened": [
+      "universal-iommu-mediation",
+      "gpu-primitives-conflated"
+    ],
+    "unresolved": [
+      "hypercall-validation",
+      "fix-class-width",
+      "undisclosed-bugs"
+    ]
+  }
+}

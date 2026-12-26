@@ -74,3 +74,4 @@ not transfer between tracks.
 - [RESEARCH-QUALITY-AUDIT.md](RESEARCH-QUALITY-AUDIT.md) — claim contradictions, unsupported compatibility claims, confirmed/researcher/hypothesis, unresolved questions.
 
 - [ASSUMPTIONS-AND-DIRECTIONS.md](ASSUMPTIONS-AND-DIRECTIONS.md) — 10 unsupported claims audit, unresolved assumptions, unknowns vs ruled out, 3 research directions with measurable criteria.
+- [EVIDENCE-INVESTIGATION-14.40.md](EVIDENCE-INVESTIGATION-14.40.md) — three-direction evidence investigation, ranking, kill criteria.
