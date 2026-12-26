@@ -236,6 +236,10 @@ def main(argv=None):
                         help="print only on trigger or error (for cron)")
     parser.add_argument("--json", action="store_true",
                         help="print a JSON result object")
+    parser.add_argument("--hv", action="store_true",
+                        help="also run the HV disclosure watch "
+                             "(hv_watch.py); exit code is the more "
+                             "severe of the two")
     args = parser.parse_args(argv)
 
     try:
@@ -314,7 +318,21 @@ def main(argv=None):
                 print("  %s" % reason)
         if not reasons and not watch:
             print("no trigger: 14.40 / >=14.00 support has not appeared")
-    return 2 if reasons else (3 if watch else 0)
+    code = 2 if reasons else (3 if watch else 0)
+    if args.hv:
+        import hv_watch
+        hv_code = hv_watch.main(
+            (["--quiet"] if args.quiet else [])
+            + (["--json"] if args.json else []))
+        # severity: trigger(2) > watch(3) > none(0); error(1) surfaces
+        # only when nothing more severe fired
+        if hv_code == 2 or code == 2:
+            return 2
+        if hv_code == 3 or code == 3:
+            return 3
+        if hv_code == 1:
+            return 1
+    return code
 
 
 if __name__ == "__main__":

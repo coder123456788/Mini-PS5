@@ -1,0 +1,77 @@
+{
+  "checked": "2026-12-26",
+  "sources": [
+    {
+      "confidence": "high",
+      "id": "ps5-linux-loader",
+      "kind": "github_repo",
+      "name": "ps5-linux/ps5-linux-loader",
+      "repo": "ps5-linux/ps5-linux-loader",
+      "role": "Linux loader; firmware-support list and releases. HV-escape integration would land here.",
+      "tier": "A-primary",
+      "url": "https://github.com/ps5-linux/ps5-linux-loader"
+    },
+    {
+      "confidence": "high",
+      "id": "byepervisor-reborn",
+      "kind": "github_repo",
+      "name": "PS5Dev/Byepervisor-Reborn",
+      "repo": "PS5Dev/Byepervisor-Reborn",
+      "role": "Original hypervisor-exploit implementation (S3 resume class, <=13.60). New HV work by this org appears here first.",
+      "tier": "A-primary",
+      "url": "https://github.com/PS5Dev/Byepervisor-Reborn"
+    },
+    {
+      "confidence": "high",
+      "id": "elnino",
+      "kind": "github_repo",
+      "name": "BreadJS/elnino",
+      "repo": "BreadJS/elnino",
+      "role": "Kernel-chain/14.40-support signal, not HV. 14.40 entry/kernel chain. Watched for any HV capability claim, which would be new.",
+      "tier": "A-primary",
+      "url": "https://github.com/BreadJS/elnino"
+    },
+    {
+      "id": "ps5-blu-point",
+      "name": "Gl0ttis/ps5-blu-point",
+      "kind": "github_repo",
+      "repo": "Gl0ttis/ps5-blu-point",
+      "url": "https://github.com/Gl0ttis/ps5-blu-point",
+      "tier": "A-primary",
+      "role": "Network RCE disclosure, not HV; explicitly tracks 14.40 as unknown/untested, patched 14.42. Watched for 14.40 resolution.",
+      "confidence": "high"
+    },
+    {
+      "confidence": "high",
+      "id": "kstuff-ng",
+      "kind": "github_repo",
+      "name": "EchoStretch/kstuff-ng",
+      "repo": "EchoStretch/kstuff-ng",
+      "role": "Secondary fw-support signal only, not a vulnerability disclosure. Kernel-patch payload; 14.xx no-TF workarounds document HV enforcement state. FPKG progress alone is not an HV trigger.",
+      "tier": "A-primary",
+      "url": "https://github.com/EchoStretch/kstuff-ng"
+    },
+    {
+      "confidence": "medium",
+      "id": "psdevwiki-vulnerabilities",
+      "kind": "wiki_page",
+      "name": "PSDevWiki: Vulnerabilities",
+      "role": "Compiled vulnerability catalogue with firmware ranges and patch status. Corroboration, never sole trigger evidence.",
+      "tier": "B-compilation",
+      "url": "https://www.psdevwiki.com/ps5/Vulnerabilities"
+    },
+    {
+      "confidence": "medium",
+      "id": "psdevwiki-exploit-chains",
+      "kind": "wiki_page",
+      "name": "PSDevWiki: Exploit Chains",
+      "role": "Compiled chain/capability table per firmware. Corroboration, never sole trigger evidence.",
+      "tier": "B-compilation",
+      "url": "https://www.psdevwiki.com/ps5/Exploit_Chains"
+    }
+  ],
+  "target": {
+    "firmware": "14.40",
+    "model": "PS5 Slim"
+  }
+}

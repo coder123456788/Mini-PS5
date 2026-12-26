@@ -112,3 +112,12 @@ After a genuine, manually verified change, update `baseline.json`
 (checked date, upstream commit, supported lists, FAQ answer) and
 `docs/TRIGGER-WATCH.md` together, so the next weekly run compares
 against the new reality instead of re-alerting.
+
+## Hypervisor disclosure watch
+
+`hv_watch.py` extends this tool: primary-source registry
+(`hv_sources.json`), explicit 14.40 classification
+(trigger/watch/ignore), dedupe via `hv_state.json`, historical +
+synthetic fixture tests. See
+[`docs/ps5/HV-DISCLOSURE-WATCH.md`](../../docs/ps5/HV-DISCLOSURE-WATCH.md).
+Run both: `upstream_check.py --hv`.

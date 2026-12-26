@@ -65,3 +65,6 @@ not transfer between tracks.
   documented routes to Linux execution and what each proves / does
   not prove for retail Slim 14.40.
 - [CAPABILITY-FEASIBILITY-14.40.md](CAPABILITY-FEASIBILITY-14.40.md) — central question: credible public path from kernel data R/W + payloads to Linux privileges on Slim 14.40? Answer no, with vuln classes, patch conflict, feasibility evidence bar, next milestone.
+- [HV-DISCLOSURE-WATCH.md](HV-DISCLOSURE-WATCH.md) — automated
+  hypervisor disclosure watch over primary sources, explicit
+  14.40 classification, dedupe, trigger = investigation only.
