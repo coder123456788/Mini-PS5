@@ -72,3 +72,5 @@ not transfer between tracks.
 - [ORIGINAL-RESEARCH-PLAN.md](ORIGINAL-RESEARCH-PLAN.md) — original research track: HV architecture/threat model, vuln classes demonstrated vs theoretical, controlled plan, first three tasks, corpus indexer begun.
 - [PATCH-BOUNDARY-TIMELINE.md](PATCH-BOUNDARY-TIMELINE.md) — 14.00/14.10/14.20 reconciliation, confidence, unresolved conflicts.
 - [RESEARCH-QUALITY-AUDIT.md](RESEARCH-QUALITY-AUDIT.md) — claim contradictions, unsupported compatibility claims, confirmed/researcher/hypothesis, unresolved questions.
+
+- [ASSUMPTIONS-AND-DIRECTIONS.md](ASSUMPTIONS-AND-DIRECTIONS.md) — 10 unsupported claims audit, unresolved assumptions, unknowns vs ruled out, 3 research directions with measurable criteria.
