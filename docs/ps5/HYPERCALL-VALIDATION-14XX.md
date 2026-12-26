@@ -37,3 +37,20 @@ Sources: https://www.psdevwiki.com/ps5/index.php?title=Hypervisor ;
 https://github.com/ps5-linux/ps5-linux-loader ;
 https://github.com/EchoStretch/kstuff-ng ;
 https://github.com/PS5Dev/Byepervisor-Reborn
+
+## Dated-citation sweep (2026-12-26)
+Primary sources checked: PSDevWiki Hypervisor page (crawled 2026-12-26,
+page updated ~75d prior; names/numbers 0x0-0x10 only, 0xe-0x10 from
+03.00.00.33, no validation semantics); Sonic-Iso S3-resume writeup
+(published 2026-10-12, fw <=13.60 static, 14.10 patched): 0xf guards are
+core<16 + one-shot bitmap, args core/RIP/CR3; 0x10 closes startup phase.
+Byepervisor-Reborn ea04f71 2026-10-12 confirms 6.xx-13.60, maybe 14.00,
+no 14.10+. Loader 14276a7 2026-11-28: caller-side hv_iommu offsets only.
+Rows 0x0-0xd and 0xe: no primary validation semantics found (name/number
+repeats only, not counted).
+Count: new 14.xx validation semantics 0/17 = 0% (<5% kill). The 0xf/0x10
+semantics are pre-existing root-0 research, closed 14.10, not new.
+Verdict: PARK hypercall-validation direction. Missing evidence precisely:
+any primary HV-side handler/validation disclosure for 14.xx, or a
+14.40-applicable hypercall flaw report. Next avenue: disclosure watch
+only for this surface; do not revisit without such evidence.
