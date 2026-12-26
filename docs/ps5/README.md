@@ -68,3 +68,5 @@ not transfer between tracks.
 - [HV-DISCLOSURE-WATCH.md](HV-DISCLOSURE-WATCH.md) — automated
   hypervisor disclosure watch over primary sources, explicit
   14.40 classification, dedupe, trigger = investigation only.
+
+- [ORIGINAL-RESEARCH-PLAN.md](ORIGINAL-RESEARCH-PLAN.md) — original research track: HV architecture/threat model, vuln classes demonstrated vs theoretical, controlled plan, first three tasks, corpus indexer begun.

@@ -10,3 +10,5 @@ Helper scripts for research and development.
 - [`baseline/`](baseline/README.md) — machine-readable privilege
   matrix for Slim 14.40 + validator enforcing no Linux/HV claim
   without trigger evidence (39 tests).
+
+- [`research-corpus/`](research-corpus/README.md) — safe static claim indexer over local public docs (no network/execution, unknown stays unknown).
