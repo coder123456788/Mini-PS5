@@ -1,52 +1,43 @@
-# PS5 Research Starter (off-console prototype)
+# Mini PS5 — Homebrew Starter Framework
 
-Portable C11 hello-world for the PS5 Slim firmware 14.40 research
-project. **This runs on a PC only** (Linux / Windows / macOS). It does
-not run on, connect to, or modify a PS5. There is no exploit code, no
-payload, and no console SDK code here.
+Portable C11 application framework for the Mini PS5 project
+(PlayStation 5 Slim, firmware 14.40 research). **Off-console only:**
+it builds and runs on Linux, Windows (MinGW) and macOS. It does not
+run on, connect to, or modify a console, and contains no exploit,
+payload or console SDK code.
 
-## Why
+Public Linux boot support currently covers selected firmwares up to
+13.60; 14.00+ is unsupported. Nothing here assumes 14.40 can run
+custom code today. The framework exists so application logic is ready
+and tested before any platform layer exists.
 
-Homebrew development skill-building while firmware 14.40 support is
-unverified: public `ps5-linux-loader` supports selected firmwares up
-to 13.60 and lists 14.00+ as unsupported (checked 2026-12-26), so
-nothing here assumes the console can run custom code today.
+## Modules
 
-Structure mirrors how a future homebrew app would be organised:
+| Module | Purpose |
+|---|---|
+| `src/app.*` | Platform/firmware identity and greeting logic |
+| `src/log.*` | Leveled logging with a replaceable sink |
+| `src/config.*` | `key=value` config parsing (int/bool/string, last wins) |
+| `src/input.*` | Button state, press/release edges, axis deadzone |
+| `src/fb.*` | Caller-owned RGBA8888 framebuffer, rects, 5x7 bitmap text |
+| `src/main.c` | Demo wiring all modules together |
 
-- `src/app.c` / `src/app.h` — pure logic, zero platform calls.
-  Portable as-is; only a future platform layer would change.
-- `src/main.c` — thin PC entry point (printf).
-- `tests/test_app.c` — assert-based unit tests for the logic.
+Design rule: no module makes platform calls. A future platform layer
+supplies raw input, presents framebuffer pixels, and provides a log
+sink; application code stays unchanged.
 
-## Build & test
+## Build and test
 
-Linux / macOS / Mini PS4:
-
-```bash
-make        # build ps5-research-starter
-make test   # build + run unit tests
-make run    # run the starter
+```sh
+make        # build mini-ps5-starter
+make test   # unit tests: app + framework
+make run    # run the demo
 ```
 
-Windows (MinGW):
+Windows (MinGW): `mingw32-make EXE=.exe test`
 
-```bat
-mingw32-make EXE=.exe
-mingw32-make EXE=.exe test
-```
+## Principles
 
-Expected output:
-
-```
-Hello from PS5 research starter (running on linux, off-console prototype)
-target firmware 14.40: yes
-```
-
-## Rules
-
-- Console stays on 14.40, automatic updates off. No update, ever,
-  without verified support evidence.
-- Experiments happen off-console first (PC / Mini PS4).
-- No turnkey exploit chain. Architecture study and legitimate
-  development only.
+- Verify compatibility from primary sources; never assume support.
+- Test off-console first; preserve firmware 14.40.
+- Original code only.
