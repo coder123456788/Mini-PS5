@@ -8,9 +8,11 @@
  *  - hwinfo_t: documented PS5 Slim specifications supplied by the
  *    caller. NOT measured from a console; reports must say so.
  *  - host_hwinfo_t: measured on the machine this program is running
- *    on (a Linux/Windows/macOS host PC). It is never PS5 data and
- *    must never be presented as console detection: there is no
- *    legitimate off-console way to detect a PS5, so none is faked. */
+ *    on (a Linux/Windows/macOS host PC, or a PS4 running Linux).
+ *    It is never PS5 data and must never be presented as PS5
+ *    detection: there is no legitimate off-console way to detect a
+ *    PS5, so none is faked. Recognising a PS4 Linux host from its
+ *    own measured CPU string (below) is host classification only. */
 typedef struct {
  const char *model;       /* e.g. "PS5 Slim (documented spec)" */
  const char *cpu;         /* e.g. "8c/16t Zen 2" */
@@ -24,7 +26,7 @@ void hwinfo_ps5_slim_documented(hwinfo_t *info);
 /* Format a plain-text report. Returns bytes written excl. NUL, -1 if too small. */
 int hwinfo_format_report(const hwinfo_t *info, char *buf, size_t buf_size);
 
-/* Measured host (PC) information. Strings are owned buffers, always
+/* Measured host information. Strings are owned buffers, always
    NUL-terminated; "unknown" when a field cannot be measured.
    Counts/sizes are 0 when unknown. */
 #define HOST_HWINFO_TEXT_MAX 128
@@ -37,6 +39,27 @@ typedef struct {
  long long ram_total_mb;  /* 0 = unknown */
  long long ram_available_mb; /* 0 = unknown (not all OSes report it) */
 } host_hwinfo_t;
+
+/* Classification of the measured host, from its measured strings.
+   PS4_LINUX means the host CPU string names the PS4 APU family
+   (AMD LVP2C-A0 as measured under PS4 Linux, or the Liverpool /
+   Belize codenames). It is a statement about this host only,
+   labelled host-measured wherever reported; it is not PS5
+   detection and carries no PS5 specification data. GENERIC is any
+   other identified CPU; UNKNOWN is NULL/empty/"unknown" input. */
+typedef enum {
+ HWINFO_HOST_UNKNOWN=0,
+ HWINFO_HOST_GENERIC,
+ HWINFO_HOST_PS4_LINUX
+} hwinfo_host_class_t;
+/* Pure classifier: no platform calls, portable C11, unit-testable
+   with plain strings. Case-insensitive substring match. */
+hwinfo_host_class_t hwinfo_classify_host_cpu(const char *cpu_model);
+/* Classify a measured host report by its cpu_model field.
+   NULL report => HWINFO_HOST_UNKNOWN. */
+hwinfo_host_class_t hwinfo_classify_host(const host_hwinfo_t *info);
+/* Stable label, e.g. "ps4-linux (host-measured)". Never NULL. */
+const char *hwinfo_host_class_name(hwinfo_host_class_t cls);
 
 /* Query the host this process runs on.
    Linux: /proc/cpuinfo, /proc/meminfo, /etc/os-release, uname(2).

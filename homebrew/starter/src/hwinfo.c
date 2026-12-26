@@ -94,6 +94,53 @@ static int key_equals(const char *line,const char *key_end,const char *key){
  return strlen(key)==n&&memcmp(s,key,n)==0;
 }
 
+/* ---- host classification (pure, no platform calls) ---- */
+/* Case-insensitive substring search; needle must be lowercase ASCII.
+   Written out instead of strcasestr(), which is not portable C11
+   and does not exist on Windows. */
+static int contains_ci(const char *haystack,const char *needle){
+ size_t n=strlen(needle);
+ if(n==0) return 0;
+ for(const char *p=haystack;*p;p++){
+  size_t i=0;
+  while(i<n&&p[i]&&tolower((unsigned char)p[i])==(unsigned char)needle[i]) i++;
+  if(i==n) return 1;
+ }
+ return 0;
+}
+static int equals_ci(const char *a,const char *b_lower){
+ size_t i=0;
+ while(a[i]&&b_lower[i]&&tolower((unsigned char)a[i])==(unsigned char)b_lower[i]) i++;
+ return a[i]=='\0'&&b_lower[i]=='\0';
+}
+hwinfo_host_class_t hwinfo_classify_host_cpu(const char *cpu_model){
+ if(!cpu_model) return HWINFO_HOST_UNKNOWN;
+ /* Skip leading whitespace; empty or the query layer's "unknown"
+    placeholder means nothing was measured, so do not guess. */
+ while(*cpu_model&&isspace((unsigned char)*cpu_model)) cpu_model++;
+ if(!*cpu_model||equals_ci(cpu_model,"unknown")) return HWINFO_HOST_UNKNOWN;
+ /* PS4 APU identifiers as they appear in host-measured strings:
+    "AMD LVP2C-A0" measured under PS4 Linux, plus the Liverpool
+    (original/Slim APU) and Belize (Slim revision) codenames.
+    "belize" also matches "Belize2". Generic AMD/Intel parts
+    (Ryzen, Core, ...) contain none of these markers. */
+ static const char *const ps4_markers[]={"lvp2c-a0","liverpool","belize"};
+ for(size_t i=0;i<sizeof ps4_markers/sizeof ps4_markers[0];i++)
+  if(contains_ci(cpu_model,ps4_markers[i])) return HWINFO_HOST_PS4_LINUX;
+ return HWINFO_HOST_GENERIC;
+}
+hwinfo_host_class_t hwinfo_classify_host(const host_hwinfo_t *info){
+ if(!info) return HWINFO_HOST_UNKNOWN;
+ return hwinfo_classify_host_cpu(info->cpu_model);
+}
+const char *hwinfo_host_class_name(hwinfo_host_class_t cls){
+ switch(cls){
+  case HWINFO_HOST_PS4_LINUX: return "ps4-linux (host-measured)";
+  case HWINFO_HOST_GENERIC: return "generic (host-measured)";
+  case HWINFO_HOST_UNKNOWN: default: return "unknown (host-measured)";
+ }
+}
+
 /* ---- parsers ---- */
 struct cpuinfo_ctx{ char *model; size_t model_size; int count; int have_model; };
 static int cpuinfo_line(const char *line,const char *end,void *user){
@@ -330,12 +377,14 @@ int hwinfo_host_format_report(const host_hwinfo_t *i,char *buf,size_t n){
   "host_cpu_logical: %s\n"
   "host_ram_total_mb: %s\n"
   "host_ram_available_mb: %s\n"
-  "source: host-measured (this PC, not a PS5)\n",
+  "host_class: %s\n"
+  "source: host-measured (measured on this host, not a PS5)\n",
   i->os_name[0]?i->os_name:"unknown",
   i->os_version[0]?i->os_version:"unknown",
   i->arch[0]?i->arch:"unknown",
   i->cpu_model[0]?i->cpu_model:"unknown",
-  cpu_logical,ram_total,ram_avail);
+  cpu_logical,ram_total,ram_avail,
+  hwinfo_host_class_name(hwinfo_classify_host(i)));
  if(w<0||(size_t)w>=n) return -1;
  return w;
 }

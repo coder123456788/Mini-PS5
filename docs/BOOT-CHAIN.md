@@ -392,11 +392,13 @@ not support and is not treated as such here. [1][7]
   Linux-incapable, which sits awkwardly next to the patched
   statement above; neither page reconciles the two, and Linux is
   marked unavailable either way. [11]
-- No primary source checked says anything specific about 14.40's
-  hypervisor state. Treating 14.40 as identical to 14.00 is
-  inference from version ordering, not a sourced fact — which is
-  exactly why this project preserves 14.40 and watches primary
-  sources instead of assuming.
+- The same table's 14.20–14.42 row (which includes 14.40) marks
+  both hypervisor and Linux unavailable. [11] No primary source
+  checked describes 14.40's hypervisor state individually, so
+  anything beyond that table row is inference from version
+  ordering, not a sourced fact — which is exactly why this project
+  preserves 14.40 and watches primary sources instead of assuming.
+  Full verification record: `docs/ps5/PREREQUISITES.md`.
 
 ### Model differences that matter for boot (Phat / Slim / Pro)
 
@@ -503,8 +505,7 @@ The project's stated position remains "No" for 14.00 and higher.
 10. PS5 Developer Wiki, Vulnerabilities (hypervisor patch status) —
     <https://www.psdevwiki.com/ps5/Vulnerabilities>
 11. PS5 Developer Wiki, Serial Number guide (firmware capability
-    table) —
-    <https://www.psdevwiki.com/ps5/index.php?title=Serial_Number_guide&oldid=4812>
+    table) — <https://www.psdevwiki.com/ps5/Serial_Number_guide>
 12. PS5 Linux Wiki, Hardware status —
     <https://wiki.ps5-linux.eu/getting-started/hardware/>
 13. PS5 Developer Wiki, Codenames —

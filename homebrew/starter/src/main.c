@@ -57,13 +57,14 @@ int main(int argc,char **argv){
  printf("framebuffer: 320x180 checksum=%08x\n",fb_checksum(&fb));
  printf("host platform: %s, firmware query: %s\n",platform_name(platform_detect()),
         platform_firmware_query().known?"known":"unknown (stub)");
- /* Measured host PC info and documented PS5 spec are separate
-    reports with separate sources; neither implies the other. */
+ /* Measured host info (PC or PS4 Linux; the report's host_class
+    line says which) and documented PS5 spec are separate reports
+    with separate sources; neither implies the other. */
  host_hwinfo_t host;
  char report[1024];
  if(hwinfo_host_query(&host)==0&&
     hwinfo_host_format_report(&host,report,sizeof report)>0)
-  printf("host hardware report (measured on this PC):\n%s",report);
+  printf("host hardware report (host-measured):\n%s",report);
  else
   printf("host hardware report: unavailable\n");
  hwinfo_t hw; hwinfo_ps5_slim_documented(&hw);

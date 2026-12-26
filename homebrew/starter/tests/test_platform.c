@@ -70,6 +70,59 @@ int main(void){
  assert(!strstr(report,"Oberon") && !strstr(report,"PS5 Slim"));
  assert(hwinfo_host_format_report(&host,small,sizeof small)<0);
  assert(hwinfo_host_format_report(NULL,report,sizeof report)<0);
+ assert(strstr(report,"host_class: ") && strstr(report,"(host-measured)"));
+
+ /* PS4 Linux host classification: pure strings, host-measured only.
+    Positive: the CPU string recorded on Mini PS4 (2026-12-26) and
+    Liverpool/Belize codename variants, any case. */
+ assert(hwinfo_classify_host_cpu("AMD LVP2C-A0")==HWINFO_HOST_PS4_LINUX);
+ assert(hwinfo_classify_host_cpu("amd lvp2c-a0")==HWINFO_HOST_PS4_LINUX);
+ assert(hwinfo_classify_host_cpu("AMD Liverpool")==HWINFO_HOST_PS4_LINUX);
+ assert(hwinfo_classify_host_cpu("AMD Belize")==HWINFO_HOST_PS4_LINUX);
+ assert(hwinfo_classify_host_cpu("Belize2 A0")==HWINFO_HOST_PS4_LINUX);
+ assert(hwinfo_classify_host_cpu("  AMD LVP2C-A0  ")==HWINFO_HOST_PS4_LINUX);
+ /* Negative: generic PC CPUs are generic, never PS4 Linux. */
+ assert(hwinfo_classify_host_cpu("Intel(R) Core(TM) i7-12700H")==HWINFO_HOST_GENERIC);
+ assert(hwinfo_classify_host_cpu("AMD Ryzen 7 5800X 8-Core Processor")==HWINFO_HOST_GENERIC);
+ assert(hwinfo_classify_host_cpu("AMD Ryzen 5 5600G")==HWINFO_HOST_GENERIC);
+ /* NULL/empty/unmeasured: unknown, not guessed. */
+ assert(hwinfo_classify_host_cpu(NULL)==HWINFO_HOST_UNKNOWN);
+ assert(hwinfo_classify_host_cpu("")==HWINFO_HOST_UNKNOWN);
+ assert(hwinfo_classify_host_cpu("   ")==HWINFO_HOST_UNKNOWN);
+ assert(hwinfo_classify_host_cpu("unknown")==HWINFO_HOST_UNKNOWN);
+ assert(hwinfo_classify_host(NULL)==HWINFO_HOST_UNKNOWN);
+ assert(strcmp(hwinfo_host_class_name(HWINFO_HOST_PS4_LINUX),
+               "ps4-linux (host-measured)")==0);
+ assert(strcmp(hwinfo_host_class_name(HWINFO_HOST_GENERIC),
+               "generic (host-measured)")==0);
+ assert(strcmp(hwinfo_host_class_name(HWINFO_HOST_UNKNOWN),
+               "unknown (host-measured)")==0);
+
+ /* A PS4 Linux host report is labelled host-measured, carries the
+    ps4-linux class, and still contains no PS5 spec data. Values
+    mirror the recorded Mini PS4 run (2026-12-26). */
+ host_hwinfo_t ps4host;
+ memset(&ps4host,0,sizeof ps4host);
+ strcpy(ps4host.os_name,"Arch Linux");
+ strcpy(ps4host.os_version,"test-kernel");
+ strcpy(ps4host.arch,"x86_64");
+ strcpy(ps4host.cpu_model,"AMD LVP2C-A0");
+ ps4host.cpu_logical=8;
+ ps4host.ram_total_mb=6922;
+ assert(hwinfo_classify_host(&ps4host)==HWINFO_HOST_PS4_LINUX);
+ assert(hwinfo_host_format_report(&ps4host,report,sizeof report)>0);
+ assert(strstr(report,"host_cpu: AMD LVP2C-A0"));
+ assert(strstr(report,"host_cpu_logical: 8"));
+ assert(strstr(report,"host_ram_total_mb: 6922"));
+ assert(strstr(report,"host_class: ps4-linux (host-measured)"));
+ assert(strstr(report,"host-measured") && strstr(report,"not a PS5"));
+ assert(!strstr(report,"Oberon") && !strstr(report,"PS5 Slim"));
+ assert(!strstr(report,"documented-not-measured"));
+ /* Same report shape on a generic PC classifies as generic. */
+ strcpy(ps4host.cpu_model,"AMD Ryzen 7 5800X 8-Core Processor");
+ assert(hwinfo_classify_host(&ps4host)==HWINFO_HOST_GENERIC);
+ assert(hwinfo_host_format_report(&ps4host,report,sizeof report)>0);
+ assert(strstr(report,"host_class: generic (host-measured)"));
  puts("platform tests passed");
  return 0;
 }

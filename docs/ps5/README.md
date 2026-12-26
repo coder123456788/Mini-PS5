@@ -1,0 +1,37 @@
+# PS5 Track — Documentation Index
+
+Long-term research toward booting Linux on a PlayStation 5 Slim on
+firmware **14.40**. Firmware is never updated. Research and
+documentation only: no exploitation procedure, and no physical
+testing on 14.40 hardware is claimed.
+
+Current verdict: **blocked.** Public loader support ends at firmware
+13.60, firmware 14.00 and higher is explicitly unsupported upstream,
+and no publicly verified hypervisor escape exists for 14.40. A
+homebrew entry point alone does not change this.
+
+This is the PS5 track. The PS4 track is documented separately in
+[`../ps4/`](../ps4/); findings, firmware verdicts and boot methods do
+not transfer between tracks.
+
+## Documents
+
+- [PREREQUISITES.md](PREREQUISITES.md) — missing access and
+  prerequisites for Linux boot on 14.40 Slim, including verification
+  of the 14.00/14.10 hypervisor patch claim, each labelled
+  verified / hypothesis / blocker.
+- [../BOOT-CHAIN.md](../BOOT-CHAIN.md) — boot architecture from secure
+  processor and hypervisor to the Linux loader handoff, and why
+  14.40 is blocked.
+- [../HARDWARE.md](../HARDWARE.md) — PS5 Slim specification and Linux
+  driver status on supported firmwares.
+- [../KERNEL-DRIVERS.md](../KERNEL-DRIVERS.md) — kernel patch set,
+  configuration and driver set used on supported firmwares.
+- [../BOOT-MEDIA.md](../BOOT-MEDIA.md) — USB FAT32 boot partition and
+  optional M.2 root filesystem layout, with do-not-buy guidance
+  while 14.40 is unsupported.
+- [../TRIGGER-WATCH.md](../TRIGGER-WATCH.md) — exact primary-source
+  criteria that would change the 14.40 verdict, watch checklist and
+  false-positive rules (issue #8).
+- [../ROADMAP.md](../ROADMAP.md) — milestones M0–M5, gated on
+  evidence; first boot (M4) only if the trigger watch fires.
