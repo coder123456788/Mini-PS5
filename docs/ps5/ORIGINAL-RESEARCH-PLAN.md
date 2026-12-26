@@ -70,3 +70,13 @@ separate decision.
 A finding counts only with primary source, exact firmware/model,
 reproduction tier, and validator/watch trigger update. Absence of
 public 14.40 HV escape (high confidence) ≠ proof none exists.
+
+## Inventory findings (2026-12-26)
+
+Public HV ceiling 13.60 (Byepervisor-Reborn, ps5-linux-loader
+GPL-3.0); public kernel ceiling 14.42 (ElNino GPL-3.0, incl 14.40);
+14.xx kstuff experimental profiles, not HV escape. Notable:
+gzimbric HV porting evidence tooling (MIT, 11.60 validated),
+soniciso1 S3 writeup (patched 14.10 reported), Relapse kernel
+7.00-13.60, Kraken 14.00-14.10 alpha. Public source != open
+source: several repos have no licence detected, reuse not assumed.
