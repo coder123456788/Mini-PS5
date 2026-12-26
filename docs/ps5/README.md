@@ -64,3 +64,4 @@ not transfer between tracks.
 - [../ROUTES-TO-LINUX.md](../ROUTES-TO-LINUX.md) — legitimate publicly
   documented routes to Linux execution and what each proves / does
   not prove for retail Slim 14.40.
+- [CAPABILITY-FEASIBILITY-14.40.md](CAPABILITY-FEASIBILITY-14.40.md) — central question: credible public path from kernel data R/W + payloads to Linux privileges on Slim 14.40? Answer no, with vuln classes, patch conflict, feasibility evidence bar, next milestone.
