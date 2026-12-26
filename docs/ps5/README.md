@@ -70,3 +70,5 @@ not transfer between tracks.
   14.40 classification, dedupe, trigger = investigation only.
 
 - [ORIGINAL-RESEARCH-PLAN.md](ORIGINAL-RESEARCH-PLAN.md) — original research track: HV architecture/threat model, vuln classes demonstrated vs theoretical, controlled plan, first three tasks, corpus indexer begun.
+- [PATCH-BOUNDARY-TIMELINE.md](PATCH-BOUNDARY-TIMELINE.md) — 14.00/14.10/14.20 reconciliation, confidence, unresolved conflicts.
+- [RESEARCH-QUALITY-AUDIT.md](RESEARCH-QUALITY-AUDIT.md) — claim contradictions, unsupported compatibility claims, confirmed/researcher/hypothesis, unresolved questions.
