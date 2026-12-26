@@ -43,6 +43,9 @@ not transfer between tracks.
   and security boundaries, capability chain jailbreak → kernel →
   hypervisor escape → Linux, gap analysis vs existing public state.
   No exploit development or deployment steps.
+- [ELNINO-DEEP-DIVE.md](ELNINO-DEEP-DIVE.md) — exactly what ElNino
+  provides on Slim 14.40, evidence tiers, HV routes assessed, and
+  ranked missing capabilities to Linux.
 - [MISSING-CAPABILITIES.md](MISSING-CAPABILITIES.md) — ranked exact
   technical blockers for 14.40 Linux boot and readiness gates R1–R9
   beyond upstream support; upstream support alone is not readiness.
