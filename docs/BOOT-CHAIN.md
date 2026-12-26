@@ -194,6 +194,13 @@ normal (non-Linux) boot:
    kernel binary at 2.70 and below) with the GameOS kernel and
    user mode as its guest. [3]
 
+**Likely, not confirmed.** PSDevWiki describes the Secure Loader
+as "likely the main loader of the Hypervisor, of the Hypervisor
+Loader and of the Kernel", and the PSP as "likely" executing the
+Secure Modules; the hedges are the wiki's own and are kept here.
+Secure Modules exist as named services, but their load order and
+verification are not documented on the pages checked. [5][6]
+
 **Unknown.** No primary source checked gives a complete,
 stage-by-stage verified account of everything between the Secure
 Loader and the hypervisor starting the guest (for example the exact
@@ -208,9 +215,16 @@ per boot. [1]
 
 ### Hypervisor mechanisms in detail
 
-**Confirmed** (PSDevWiki hypervisor page, which describes the
-in-kernel hypervisor at 2.70 and below in most detail; the same
-mechanisms are described as the hypervisor's design generally).
+**Confirmed, with a version caveat.** The detailed mechanisms
+below are documented by PSDevWiki under its "In-Kernel Hypervisor
+(<= 2.70)" heading. They are confirmed for that documented design
+and must **not** be silently extrapolated to the later
+separately-loaded hypervisor, or to 14.40: whether the exact
+filter lists, page-table construction and GMET configuration are
+identical there is not documented on the page. The page's general
+introduction (virtualisation-based security, nested paging,
+control-register and IOMMU ownership) is not version-scoped in
+the same way.
 The hypervisor is a small virtual machine monitor whose purpose is
 virtualisation-based security for the kernel, not running multiple
 virtual machines or nested virtualisation. It virtualises the
@@ -299,13 +313,38 @@ handoff only, not any procedure for running it.
   console can show its normal "wasn't turned off properly" repair
   screens, which the project describes as harmless. [1]
 
-**Unknown.** The primary documentation checked does not describe
-the bootloader's internal contract in PC terms (for example
-whether the memory map handed to the kernel is presented as an
-E820 table on all models — an E820 memory map is specifically
-credited for PS5 Pro support — or what firmware-table equivalent,
-if any, replaces ACPI). Those details should not be assumed from
-PC boot conventions. [1]
+- The boot partition carries exactly four files the loader reads:
+  the kernel image, the initial ramdisk, `cmdline.txt` and
+  `vram.txt`, with built-in defaults if the latter two are absent.
+  [1][14]
+- The final handoff uses the **standard x86-64 Linux boot
+  protocol**, not Device Tree: a zeroed `boot_params` structure
+  carrying the kernel setup header, a hand-built **E820 memory
+  map** (RAM, reserved, ACPI, NVS, VRAM and TMR regions, with
+  Pro-specific variants), a PS5 hardware-subarchitecture marker,
+  the command line and ramdisk locations, and an **ACPI RSDP**
+  pointer (selected by model/kit type). The protected-mode kernel
+  is copied to its load address and entered at its 64-bit startup
+  entry. Functionally this resembles kexec (stage image, ramdisk
+  and command line, then jump), but it is not Linux kexec: it
+  runs from PS5 OS / hypervisor context via the rest-mode resume
+  above. [7][14]
+- Before that jump, all 16 hardware threads rendezvous, the
+  non-boot threads halt, and the boot CPU clears
+  virtualisation state, cleans up memory-type registers,
+  disables the IOMMU and configures the VRAM carveout — i.e. the
+  kernel starts on bare metal with the hypervisor no longer
+  mediating it. No framebuffer is passed to the kernel; display
+  comes up through the kernel's own GPU/HDMI drivers, with only
+  the VRAM window pre-configured. [7]
+
+**Unknown.** Whether the ACPI tables behind the RSDP are Sony's
+untouched tables or patched in place, and how secondary CPUs are
+brought up inside Linux (presumably via ACPI tables, unconfirmed
+from these sources), are not established. Offset tables for some
+firmware versions exist in the loader source without those
+versions appearing in the README support list; their presence is
+not support and is not treated as such here. [1][7]
 
 ### Firmware-specific support structure
 
@@ -470,3 +509,6 @@ The project's stated position remains "No" for 14.00 and higher.
     <https://wiki.ps5-linux.eu/getting-started/hardware/>
 13. PS5 Developer Wiki, Codenames —
     <https://www.psdevwiki.com/ps5/index.php?title=Codenames&oldid=3223>
+14. PS5 Linux Wiki, loader and kernel-source pages —
+    <https://wiki.ps5-linux.eu/getting-started/loader/> and
+    <https://wiki.ps5-linux.eu/choose/kernel-sources/>
