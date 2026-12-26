@@ -38,3 +38,14 @@ not transfer between tracks.
   false-positive rules (issue #8).
 - [../ROADMAP.md](../ROADMAP.md) — milestones M0–M5, gated on
   evidence; first boot (M4) only if the trigger watch fires.
+- [JAILBREAK-RESEARCH.md](JAILBREAK-RESEARCH.md) — documentation-only
+  research: public vulnerabilities and firmware ranges, entry points
+  and security boundaries, capability chain jailbreak → kernel →
+  hypervisor escape → Linux, gap analysis vs existing public state.
+  No exploit development or deployment steps.
+- [MISSING-CAPABILITIES.md](MISSING-CAPABILITIES.md) — ranked exact
+  technical blockers for 14.40 Linux boot and readiness gates R1–R9
+  beyond upstream support; upstream support alone is not readiness.
+- [../ROUTES-TO-LINUX.md](../ROUTES-TO-LINUX.md) — legitimate publicly
+  documented routes to Linux execution and what each proves / does
+  not prove for retail Slim 14.40.

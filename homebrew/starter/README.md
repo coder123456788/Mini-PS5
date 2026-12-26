@@ -23,12 +23,16 @@ and tested before any platform layer exists.
 | `src/platform.*` | Platform abstraction, firmware version parse/compare, firmware query stub (reports unknown off-console) |
 | `src/hwinfo.*` | Two separate reports: documented PS5 Slim spec (labelled not-measured) and measured host-PC info (`hwinfo_host_query`, labelled host-measured / not a PS5) |
 | `src/bootmedia.*` | Pure-logic checker for the Linux USB boot-partition layout (`bzImage`, `initrd.img`, `cmdline.txt`, `vram.txt`) over an in-memory listing; no filesystem calls |
+| `src/hwcompat.*` | Pure-logic hardware compat checker: parses a `key: value` hardware report (host-measured or unverified text) and flags fields that differ from the documented PS5 Slim spec (documented-not-measured); matching is not PS5 detection |
+| `tools/bootmedia_check.c` | CLI: scan a directory holding a copy of the boot partition and validate it with `bootmedia.*` |
+| `tools/hwcompat_check.c` | CLI: compare a hardware report file (or this measured host) against the documented spec with `hwcompat.*` |
 | `src/main.c` | Demo wiring all modules together |
 
-Design rule: application modules (`app`, `input`, `fb`, `bootmedia`) make no
-platform calls. The platform-facing modules (`platform`, `hwinfo`,
-plus the file parts of `log`/`config`) are the only places that touch
-the host OS, and only through documented, portable interfaces:
+Design rule: application modules (`app`, `input`, `fb`, `bootmedia`,
+`hwcompat`) make no platform calls. The platform-facing modules
+(`platform`, `hwinfo`, plus the file parts of `log`/`config` and the
+`tools/` CLIs) are the only places that touch the host OS, and only
+through documented, portable interfaces:
 
 - **Host hwinfo** measures the PC the program runs on — never a
   console. Linux reads `/proc/cpuinfo`, `/proc/meminfo`,
@@ -63,6 +67,18 @@ the host OS, and only through documented, portable interfaces:
   Issues come back as a bitmask with separate error/warning counts.
   It checks layout only — it cannot make an unsupported firmware
   boot Linux.
+- **Hardware compat checking** parses a `key: value` report in the
+  format the `hwinfo` formatters emit (or `key=value`) and compares
+  arch, CPU string/cores/threads, RAM, storage, GPU string and
+  firmware against the documented PS5 Slim constants (x86_64,
+  8c/16t Zen 2, 16384 MB, 1000 GB, RDNA 2 36 CU, firmware 14.40;
+  RAM/storage match within a stated band because measured/usable
+  figures differ from headline spec). The report side stays
+  labelled host-measured or unverified text and the spec side
+  documented-not-measured: a match is **not** PS5 detection, and a
+  mismatch only means the report differs from the documented spec
+  (useful for calibrating a rehearsal host), never that the host is
+  faulty and never a reason to update firmware.
 
 A future platform layer supplies raw input, presents framebuffer
 pixels, and provides paths/sinks; application code stays unchanged.
@@ -71,10 +87,45 @@ pixels, and provides paths/sinks; application code stays unchanged.
 
 ```sh
 make        # build mini-ps5-starter
+make tools  # build bootmedia_check + hwcompat_check
 make test   # unit tests: app + framework + platform/host + bootmedia
+            # + hwcompat + CLI tools (temp fixtures, cleaned up)
 make run    # run the demo (writes no files)
 make clean
 ```
+
+## CLI tools
+
+```sh
+./bootmedia_check [--strict] <directory>
+./hwcompat_check [--strict] [report-file | -]
+```
+
+`bootmedia_check` scans a directory holding a copy of the FAT32
+boot partition, prints a per-file PASS/WARN/FAIL line with the
+reason for each of `bzImage`, `initrd.img`, `cmdline.txt` and
+`vram.txt` (plus warnings for unknown extra files), then the
+`bootmedia` summary and issue names. Missing `cmdline.txt` /
+`vram.txt` is a warning because the loader has defaults;
+`--strict` requires all four files and makes any warning fail.
+It only reads the directory; it writes nothing.
+
+`hwcompat_check` compares a hardware report file (`-` for stdin)
+against the documented PS5 Slim spec, one line per field with
+report value, documented value and `match` / `MISMATCH` /
+`unknown`, keeping the host-measured vs documented-not-measured
+distinction in the output. With no file it measures this host
+(`hwinfo_host_query`) and compares that host-measured report —
+a normal PC will mismatch, which is expected and informational.
+`--strict` also fails on unknown (absent/unmeasured) fields.
+
+Exit codes for both tools:
+
+| Code | Meaning |
+|---|---|
+| `0` | Pass: boot-media layout valid / no compat mismatches (warnings and unknowns allowed unless `--strict`) |
+| `1` | Validation failed: boot-media errors (or warnings under `--strict`) / compat mismatches (or unknowns under `--strict`) |
+| `2` | Usage error, unreadable directory/report file, or a report with no recognised hardware fields |
 
 The demo optionally takes a config file and a log file:
 
@@ -87,7 +138,12 @@ Windows (MinGW): `mingw32-make EXE=.exe test`
 
 Everything builds with `-std=c11 -Wall -Wextra -Werror`. Tests cover
 the boot-media checker (missing/empty/truncated/oversize files,
-cmdline and vram parsing), the host-info parsers and measured-host
+cmdline and vram parsing), the hardware compat checker (documented
+and host-measured reports, tolerance bands, strict unknowns,
+malformed/unknown keys, formatter round-trips), both CLI tools
+end-to-end over temporary fixture directories/report files they
+create and remove (pass, strict, bad-content, missing-file and
+usage/IO exit codes), the host-info parsers and measured-host
 report labelling, log rotation (including append accounting and `backups=0` truncation),
 and config-from-disk with missing-file fallback.
 
