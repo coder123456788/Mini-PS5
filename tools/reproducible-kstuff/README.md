@@ -54,5 +54,7 @@ an exact hash is documented tested on retail Slim 14.40.
 
 Workflow status: added by owner as `.github/workflows/kstuff.yml`
 (commit `c9cc549`), active. Runs on unsorted recipe failed with
-runner hash `b3df188d…`; cycle 3 fix must be observed green on
-Actions before cross-machine reproducibility is claimed.
+runner hash `b3df188d…`; after deviations 4+5 (sorted SRC and
+BearSSL archive members) run 52115538374 on `cdb96d7` completed
+success — clean GitHub runner reproduces `e455ad24…c0a`, so
+cross-machine reproducibility is proven for this pinned recipe.

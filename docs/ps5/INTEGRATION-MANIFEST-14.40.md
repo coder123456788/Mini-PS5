@@ -448,3 +448,14 @@ local clean build still reproduces `e455ad24…c0a` exactly.
 Mismatch diagnostics annotation added (section sizes, BearSSL
 member-order hash, object hash). Cross-machine claim still
 pending a green Actions run on the deviation-5 change.
+
+Deviation 5 pushed as `cdb96d7`. Actions run 52115538374
+(Reproducible kstuff) completed **success** on `cdb96d7`, and
+main CI run 52115538356 also green: the GitHub runner reproduced
+sha256 `e455ad249be67c3a4f3651c8ddd49c342108306dc2c4b482678ac13bac574c0a`
+exactly. Cross-machine reproducibility of the deterministic
+kstuff build is now proven (local + clean GitHub runner, same
+pinned inputs). This is build reproducibility only — not PS5
+compatibility, not retail-console verification; verdict remains
+NO-GO for an exact-chain 14.40 claim until a documented retail
+14.40 test of this exact hash exists.

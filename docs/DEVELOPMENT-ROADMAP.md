@@ -54,7 +54,9 @@ Documentation alone does not count as a cycle.
   fixed — upstream `$(shell find ...)` link order inherited
   filesystem readdir order; sorting SRC reproduces recorded
   `e455ad24…c0a` in two clean local builds (different paths,
-  cmp-identical), regression `test_build_inputs.sh`. Actions
-  green still required before claiming cross-machine. Payload
+  cmp-identical), regression `test_build_inputs.sh`. Deviation 5
+  (sorted BearSSL archive members, `cdb96d7`) then went green on
+  Actions (run 52115538374): cross-machine reproducibility proven.
+  Payload
   arena/diag integration shipped, host tests pass, payload ELF
   hash `e3616624…de54` twice identical. Not console-verified.
