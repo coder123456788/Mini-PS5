@@ -276,3 +276,58 @@ unchanged **NO-GO** for exact-chain 14.40 claim. Single blocker:
 no documented retail-14.40 test of hash `e455ad24…c0a`. HV/Linux
 unchanged (loader <=13.60, no HV escape). Nothing run on a
 console; ELF not distributed, hash only.
+
+## Porter-binary reproduction attempt with Clang 21 (2026-12-27, from a15e36f)
+
+Public porter evidence (ReSo72/kstuff-1440 README + build.sh):
+WSL/Ubuntu, `/usr/lib/llvm-21/bin/ld.lld`, PS5 Payload SDK v0.50
+at `/opt/ps5-payload-sdk`, SQLite 3.46.1 in SDK, flags
+`KSTUFF_DIAG_SKIP_SHELLCORE=0 KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1`,
+source `bab8b0e` + shared-area patch. Porter ELF comment strings
+clang 21.1.8 / 22.1.2 (recorded earlier).
+
+Provisioned isolated (existing Clang 18 setup untouched):
+clang/lld/llvm 21.1.8 from apt.llvm.org noble pool
+(`21.1.8~++20251221032922+2078da43e25a-1~exp1~20251221153059.70`,
+.deb extraction, no system install), SDK v0.50 release zip
+sha256 `2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2`
+(tag `4122b71`), SQLite 3.46.1 built into SDK per Fenix46 CI
+recipe, nasm 2.16.01, yasm 1.3.0, HOSTCC gcc 13.3.0.
+Source Fenix46 `0ccc276` (= `bab8b0e` + shared-area patch).
+`FPKG_A53_LD` pointed at llvm-21 `ld.lld` per porter recipe;
+`LLVM_CONFIG` pinned to the 21 toolchain.
+
+Two clean builds in separate directories, porter flags, both
+exit 0, ELF64 x86-64, 2,032,920 bytes:
+
+- Build A sha256
+  `de91ab2c176123144af17eafe1ffb10f265c664127909452ed1fe5a66fd27182`
+- Build B sha256
+  `982597e97dad5211b1149e210111f77f91a8ff14d3f2ad922e9738c974de518d`
+- A vs B differ in 57 bytes: embedded build path + BuildID
+  (porter recipe is not path-deterministic; no forcing applied).
+- Neither matches porter `67baa701…2b4de` (2,032,824 B,
+  96 B smaller than ours).
+
+Our ELF comment strings now match porter's recorded pair:
+clang 21.1.8 (main compile) and clang 22.1.2 (SDK v0.50
+prebuilt libraries) — confirming SDK v0.50, not `dfcd88c`, is
+the porter SDK vintage. Remaining discrepancies: (1) porter
+README states a ReSo72 notification string is embedded in the
+porter ELF; no such string exists in pinned source or our
+build, i.e. an undocumented branding patch; (2) porter build
+path embedded in ELF is unpublished, and the recipe embeds it;
+(3) HOSTCC gcc version unpublished (WSL Ubuntu release unknown;
+ours 13.3.0; HOSTCC=clang variant was 2,024,648 B, far off, so
+gcc is right in kind); (4) nasm/yasm versions unpublished.
+
+Verdict: **No** — exact porter hash not independently
+reproduced, and not reproducible from public evidence alone
+(branding patch + build path + host gcc version missing).
+Classification unchanged: same source + flags + compiler/SDK
+vintage, different binary. NO-GO unchanged; blocker remains no
+documented retail-14.40 test of our hash-identified build.
+Next concrete step: porter publishes build path, host gcc
+version and branding patch, or external test report naming our
+deterministic hash `e455ad24…c0a`. Nothing run on a console;
+porter binary not redistributed.
