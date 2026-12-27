@@ -12,7 +12,7 @@ not a test result on retail hardware and not a turnkey chain.
 | ElNino entry | BreadJS/elnino `e58691e` (2026-12-25); HEAD `c8f63be` reviewed 2026-12-27, not adopted (see below) | GPL-3.0 | Porter-tested end-to-end on retail Slim 14.40 (external) | Not in Mini-PS5; success rate / SKU unknown; newer HEAD unreviewed |
 | elfldr | ps5-payload-dev/elfldr `569a642` | GPL-3.0 | ElNino ships a patched `elfldr.elf` (sha256 `64f883bd…bea5`, patched for 14.40 in ElNino `6047542`) | Own build from pin: same size/layout, hash differs (see below); do not vendor shipped binary |
 | Payload Manager | itsPLK/ps5-payload-manager `f4f014e` (v0.6.6 changelog) | GPL-3.0 | ElNino ships `payloads/pldmgr_v0.6.6.elf` (sha256 `a8034055…39f`) | Shipped title string confirms `f4f014e`; own build same size, hash differs (build-date embedded) |
-| kstuff (Fenix46) | Fenix46/kstuff-ng-14.xx `a71eb42` | GPL-3.0 | v0.1.3 porter-tested 14.40; HEAD not documented retail-14.40-verified | Retail verification of HEAD still missing (see build below) |
+| kstuff (Fenix46) | Fenix46/kstuff-ng-14.xx `bab8b0e` (tag v0.1.3, re-pinned 2026-12-27; HEAD `a71eb42` superseded as pin) | GPL-3.0 | Porter ELF (v0.1.3 + ReSo72 patches) author-reported retail 14.40 | Pure v0.1.3 build not artefact-identical to porter ELF; hash not reproducible (Build ID) — see re-pin section |
 | ReSo72 ELF | author build | none found | Author-reported retail 14.40 | Do not redistribute bare; no licence |
 | PS5 Payload SDK | ps5-payload-dev/sdk `dfcd88c` | GPL-3.0 | Build dependency only | — |
 | ps5-linux-loader | `14276a7` (2026-11-28) | GPL-3.0 | Supports selected firmwares to 13.60 only | No HV escape for 14.40; Linux blocked |
@@ -105,3 +105,42 @@ ET_DYN, elfldr payload args match kstuff, pldmgr streams .elf to
 elfldr port 9021, filename-only identification, no hash/firmware
 handshake). Blocker: Fenix46 a71eb42 no documented retail 14.40 test;
 v0.1.3 evidence not transferred. HV/Linux missing.
+
+## kstuff re-pin to v0.1.3 (2026-12-27, from c6e2fe8)
+
+Decision: re-pin kstuff from Fenix46 HEAD `a71eb42` (no documented
+retail-14.40 test) to porter-tested v0.1.3. Exact ref verified:
+tag `v0.1.3` = `bab8b0e14c30247c9fcff79f7b63958a51727d33`
+(2026-12-25), GPL-3.0, `src/core/offsets/14_40.h` and
+`shellcore_patches/14_40.h` present. Submodules BearSSL `7bea48e`,
+isa-l_crypto `e9560ce`.
+
+Double clean build offline (clang/lld 18.1.3 noble .deb extraction,
+nasm 2.16.01, yasm 1.3.0, SDK `dfcd88c`, SQLite 3.46.1
+sha256-verified, CI recipe, defaults P2/P3/ShellCore on, same
+directory/SDK): both exit 0, ELF64 x86-64, 2,032,912 bytes.
+Hashes **differ**: build1
+`8f71b7d99fcb88a2bbbd630853be414bcd1007708c5bc2b3f35389b8ee0b17dd`,
+build2
+`52eec072b0774703245424493b01e7abbdad75a95497e9c3c53df4449593c038`.
+Only 16 bytes differ, all inside `.note.gnu.build-id`
+(offset 0x19c420); zeroing them makes the ELFs byte-identical.
+Fixed `SOURCE_DATE_EPOCH` did not help (builds 3/4 also differ only
+there). So v0.1.3 content is reproducible, its default-recipe hash
+is not; do not claim hash reproducibility for this pin. (HEAD
+`a71eb42` double-build hash `801743c4…4738` remains recorded above.)
+
+Provenance vs ReSo72 porter ELF: ReSo72 artefact is 2,032,824
+bytes (88 B smaller), author-reported retail-14.40 verified,
+no LICENSE, not redistributed. It is **not** pure `bab8b0e`:
+`bab8b0e` predates ReSo72's shared-area fix (`0ccc276`, merged
+`d1aa8fc` in HEAD), which the porter build applied as a patch.
+So re-pinning narrows the gap but does not close it: our clean
+GPL-3.0 v0.1.3 build is source-identical to the tested base,
+not artefact-identical to the tested ELF.
+
+Updated verdict: still **NO-GO** for exact-chain 14.40 claim,
+closer than HEAD. Single blocker now: no documented retail-14.40
+test of an unpatched, hash-identified v0.1.3 build (or of HEAD).
+HV/Linux unchanged (loader <=13.60, no HV escape). Nothing run
+on a console.
