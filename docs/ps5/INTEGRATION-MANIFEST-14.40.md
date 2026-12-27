@@ -12,7 +12,7 @@ not a test result on retail hardware and not a turnkey chain.
 | ElNino entry | BreadJS/elnino `e58691e` (2026-12-25); HEAD `c8f63be` reviewed 2026-12-27, not adopted (see below) | GPL-3.0 | Porter-tested end-to-end on retail Slim 14.40 (external) | Not in Mini-PS5; success rate / SKU unknown; newer HEAD unreviewed |
 | elfldr | ps5-payload-dev/elfldr `569a642` | GPL-3.0 | ElNino ships a patched `elfldr.elf` (sha256 `64f883bd…bea5`, patched for 14.40 in ElNino `6047542`) | Own build from pin: same size/layout, hash differs (see below); do not vendor shipped binary |
 | Payload Manager | itsPLK/ps5-payload-manager `f4f014e` (v0.6.6 changelog) | GPL-3.0 | ElNino ships `payloads/pldmgr_v0.6.6.elf` (sha256 `a8034055…39f`) | Shipped title string confirms `f4f014e`; own build same size, hash differs (build-date embedded) |
-| kstuff (Fenix46) | Fenix46/kstuff-ng-14.xx `bab8b0e` (tag v0.1.3, re-pinned 2026-12-27; HEAD `a71eb42` superseded as pin) | GPL-3.0 | Porter ELF (v0.1.3 + ReSo72 patches) author-reported retail 14.40 | Pure v0.1.3 build not artefact-identical to porter ELF; hash not reproducible (Build ID) — see re-pin section |
+| kstuff (Fenix46) | Fenix46/kstuff-ng-14.xx `bab8b0e` (tag v0.1.3, re-pinned 2026-12-27; HEAD `a71eb42` superseded as pin) | GPL-3.0 | Porter ELF (v0.1.3 + ReSo72 patches) author-reported retail 14.40 | Pure v0.1.3 build not artefact-identical to porter ELF; deterministic-recipe hash `8611b0d0…7002` reproducible across build paths — see below |
 | ReSo72 ELF | author build | none found | Author-reported retail 14.40 | Do not redistribute bare; no licence |
 | PS5 Payload SDK | ps5-payload-dev/sdk `dfcd88c` | GPL-3.0 | Build dependency only | — |
 | ps5-linux-loader | `14276a7` (2026-11-28) | GPL-3.0 | Supports selected firmwares to 13.60 only | No HV escape for 14.40; Linux blocked |
@@ -144,3 +144,46 @@ closer than HEAD. Single blocker now: no documented retail-14.40
 test of an unpatched, hash-identified v0.1.3 build (or of HEAD).
 HV/Linux unchanged (loader <=13.60, no HV escape). Nothing run
 on a console.
+
+## Deterministic v0.1.3 build-id fix (2026-12-27, from c070e54)
+
+The default-recipe hash instability above was the 16-byte
+`.note.gnu.build-id`. Fixed recipe = CI recipe plus three documented
+deviations, applied identically to both build trees (scratch copies
+of `bab8b0e`, not upstream changes):
+
+1. Link line: `-Wl,--build-id=none` appended to the `kstuff.elf`
+   rule (removes the build-id note; elfldr loads ET_DYN payloads by
+   program headers/relocations, not notes).
+2. `-ffile-prefix-map=$PWD=.` and
+   `-ffile-prefix-map=$PS5_PAYLOAD_SDK=/ps5-payload-sdk` via CC and
+   HOSTCC wrappers (the embedded uelf/BearSSL debug info otherwise
+   records the absolute build path; first cross-path attempt differed
+   in size for exactly this reason).
+3. `src/kelf.o` rule: yasm `-g dwarf2` dropped (DWARF embedded the
+   absolute cwd into the embedded kelf blob; debug-only content).
+
+Environment: clang/lld 18.1.3 noble .deb extraction, nasm 2.16.01,
+yasm 1.3.0, SDK `dfcd88c` built/installed to scratch, SQLite 3.46.1
+zip sha256-verified (`77823cb1…5784`) per CI. Two independent clean
+builds (`git clean -fdx` incl. submodule trees) from different
+directory paths/depths, same SDK install, defaults P2/P3/ShellCore:
+
+- Build A and build B: both exit 0, ELF64 x86-64, 2,029,680 bytes,
+  sha256
+  `8611b0d0455a46b47aa44fb09e70a1faf29e3b1c83d0f2f4f6169a0a73637002`,
+  `cmp` byte-identical, no build-id note, no embedded build path.
+
+So the pinned v0.1.3 source now has a hash-identified artefact that
+is reproducible across build paths on this machine/SDK install.
+Cross-machine and cross-SDK-path reproducibility remain unproven
+(SDK prefix-map is in the recipe but only one SDK install was used).
+The deterministic ELF is not the porter ELF: it lacks ReSo72's
+shared-area patch, the build-id note and kelf DWARF, and is
+3,232 bytes smaller than the recorded default-recipe build. ELF not
+distributed; hash only.
+
+Verdict unchanged: **NO-GO** for exact-chain 14.40 claim. Single
+blocker: no documented retail-14.40 test of this hash-identified
+unpatched v0.1.3 build (or of HEAD). HV/Linux unchanged
+(loader <=13.60, no HV escape). Nothing run on a console.
