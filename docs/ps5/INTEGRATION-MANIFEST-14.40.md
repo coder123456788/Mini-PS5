@@ -340,3 +340,32 @@ branding + ShellCore rebuilds that produced current ELF. Missing:
 branding diff, build path, host gcc, nasm/yasm versions. Draft
 porter request prepared, not sent. No rebuild (no new inputs).
 Verdict NO-GO unchanged.
+
+## Cross-machine deterministic CI script (2026-12-27, from f0eec0a)
+
+Added `tools/reproducible-kstuff/build.sh` (+ README and a
+`workflow.yml` copy for the owner to place in
+`.github/workflows/reproducible-kstuff.yml`; workflow files cannot
+be pushed by the GitHub App). The script implements the documented
+deterministic recipe end to end from pinned sources (Fenix46
+`0ccc276`, SDK `dfcd88c`, SQLite 3.46.1 sha256-verified,
+clang/lld/llvm 18.1.3, nasm 2.16.01, yasm 1.3.0, gcc 13.3,
+P2/P3/ShellCore defaults, three deviations on the scratch clone)
+and pins `LLVM_CONFIG` to an absolute llvm-config-18 path (the SDK
+otherwise prefers the newest llvm-config on PATH).
+
+Local result: deterministic hash
+`8b0a306c6a7440df5aa9e6ccdda7618866232d1448b93ea3b3bcec59ec5a3d05`,
+2,028,392 bytes — identical across different build paths/depths,
+serial vs parallel make, and extracted-.deb vs apt-installed
+toolchain. This is 16 bytes larger than the earlier recorded
+`e455ad24…c0a` (2,028,376 B): the documented recipe as written
+does not reproduce that recording, which must have had one further
+undocumented provisioning difference. The script therefore pins
+`8b0a306c…`, the hash it actually reproduces; the e455ad24
+recording stays above as-is. Cross-machine reproducibility of
+`8b0a306c…` is exactly what the GitHub Actions workflow will test
+on a clean ubuntu-24.04 runner once the owner adds it; until that
+run is green it remains unproven. Verdict NO-GO unchanged; blocker
+remains no documented retail-14.40 test of an exact hash. Nothing
+run on a console; ELF not distributed.

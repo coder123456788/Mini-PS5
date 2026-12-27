@@ -1,0 +1,33 @@
+name: Reproducible kstuff
+
+on:
+  push:
+    paths:
+      - 'tools/reproducible-kstuff/**'
+  pull_request:
+    paths:
+      - 'tools/reproducible-kstuff/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential binutils clang-18 lld-18 llvm-18 nasm yasm unzip
+
+      - name: Build deterministic kstuff and compare hash
+        run: |
+          chmod +x tools/reproducible-kstuff/build.sh
+          tools/reproducible-kstuff/build.sh "$RUNNER_TEMP/repro-kstuff"
