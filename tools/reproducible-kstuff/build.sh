@@ -137,6 +137,7 @@ echo "expected sha256:   $EXPECTED_SHA256"
 if [ "$HASH" = "$EXPECTED_SHA256" ]; then
   echo "REPRODUCED: hash matches the recorded deterministic artefact"
 else
+  echo "::error title=kstuff hash mismatch::size=$SIZE sha256=$HASH expected=$EXPECTED_SHA256 clang=$("$LLVM_BINDIR/clang" --version | head -1) gcc=$(gcc --version | head -1) nasm=$(nasm -v) yasm=$(yasm --version | head -1)"
   echo "MISMATCH: hash differs from the recorded artefact" >&2
   exit 1
 fi

@@ -384,3 +384,10 @@ workflow-file-only commit. This change touches
 run proves a clean GitHub runner reproduces `8b0a306c…`
 cross-machine. Until that run is observed green, cross-machine
 reproducibility remains unproven and verdict NO-GO is unchanged.
+
+First reproducible-workflow run (52101292240, on `3c35c7c`):
+completed failure at the build/hash step; main CI on same commit
+green. Cross-machine `8b0a306c…` therefore NOT yet proven.
+build.sh now emits the runner's actual size/hash/tool versions as
+a workflow annotation on mismatch so the next run identifies the
+difference instead of failing silently.
