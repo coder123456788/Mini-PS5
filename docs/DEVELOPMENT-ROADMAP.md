@@ -1,0 +1,43 @@
+# Mini PS5 development roadmap (build-first)
+
+Direction set 2026-12-27: build original technology, not only audits
+of other people's work. Ultimate objective unchanged: own PS5 Slim
+14.40 jailbreak path, then Linux boot. Firmware stays 14.40.
+Parked research avenues stay parked without new evidence. No exploit
+is claimed without proof; nothing unverified is deployed on retail
+hardware. Original code is kept separate from external components
+(pinned, licensed, hash-recorded in the integration manifest).
+
+## Lanes, in priority order
+
+1. **Homebrew framework** (`homebrew/starter/`, `homebrew/payload/`):
+   portable C11 modules, host-tested, then payload-target builds with
+   the pinned SDK. Next: arena/memory manager, diagnostics ring log.
+2. **Payload infrastructure**: ELF handling (validator landed:
+   `src/elfcheck.*` + `elf_check` CLI), deterministic builds,
+   cross-machine CI reproduction of recorded hashes.
+3. **Hardware/diagnostics**: hwinfo/hwcompat host-measured vs
+   documented-spec separation; payload-side read-only reporting.
+4. **Offline analysis tools**: baseline/evidence validators,
+   disclosure watch, corpus tools — regression-tested, evidence-tiered.
+5. **Kernel-to-hypervisor boundary research**: only genuinely new
+   questions/hypotheses; parked avenues (root-0 resume, hypercall
+   validation, DMA/PSP, exception delivery, APIC/#SX, AIO) reopen
+   only on new primary evidence.
+6. **Linux-boot readiness**: boot-media checker, loader trigger watch,
+   readiness gates R1–R9. Loader support ends at 13.60 today;
+   hypervisor access on 14.40 is the missing stage.
+
+## Cycle rule
+
+Every development cycle ships code + tests + docs + a commit.
+Documentation alone does not count as a cycle.
+
+## Landed this cycle
+
+- `elfcheck` ELF64 validator: header/machine/type, program-header
+  bounds, PT_LOAD file bounds, alignment congruence, overlap,
+  entry-in-exec-segment, W+X and build-id warnings (reproducibility
+  signal). Pure in-memory, overflow-checked, unit-tested with
+  synthetic ELFs, CLI `elf_check <file>` (exit 0/1/2).
+  Validating structure does not prove a payload runs on console.
