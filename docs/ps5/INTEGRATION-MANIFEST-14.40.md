@@ -96,3 +96,12 @@ hashes only. Nothing run on a console.
 2. Fenix46 HEAD retail-14.40 verification still missing; HV/Linux
    still blocked (loader <=13.60).
 3. Explicit decision before any retail session; none has happened.
+
+## Readiness verification (2026-12-27, from 8bf953e)
+
+See `READINESS-VERIFICATION-14.40.md`. Verdict: **NO-GO** for exact-chain
+14.40 compatibility claim. Interfaces align statically (ELF64 x86-64
+ET_DYN, elfldr payload args match kstuff, pldmgr streams .elf to
+elfldr port 9021, filename-only identification, no hash/firmware
+handshake). Blocker: Fenix46 a71eb42 no documented retail 14.40 test;
+v0.1.3 evidence not transferred. HV/Linux missing.
