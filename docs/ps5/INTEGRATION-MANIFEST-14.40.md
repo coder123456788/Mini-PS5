@@ -331,3 +331,12 @@ Next concrete step: porter publishes build path, host gcc
 version and branding patch, or external test report naming our
 deterministic hash `e455ad24…c0a`. Nothing run on a console;
 porter binary not redistributed.
+
+## Porter provenance recovery (2026-12-27, from c31e18b)
+
+See docs/ps5/PORTER-PROVENANCE-14.40.md. Public check: porter repo
+9 commits/1 tag/no issues/no CI/no LICENSE; v1.0.0 tag predates
+branding + ShellCore rebuilds that produced current ELF. Missing:
+branding diff, build path, host gcc, nasm/yasm versions. Draft
+porter request prepared, not sent. No rebuild (no new inputs).
+Verdict NO-GO unchanged.
