@@ -187,3 +187,42 @@ Verdict unchanged: **NO-GO** for exact-chain 14.40 claim. Single
 blocker: no documented retail-14.40 test of this hash-identified
 unpatched v0.1.3 build (or of HEAD). HV/Linux unchanged
 (loader <=13.60, no HV escape). Nothing run on a console.
+
+## Porter-binary verification (2026-12-27, from 0514cf9)
+
+Original porter artefact identified: ReSo72/kstuff-1440 release
+v1.0.0 `kstuff.elf`, 2,032,824 bytes, published SHA-256
+`67baa70188b0949ea905c0090f4bc9f72e9baf39eae5c90e3e3fc8d4f272b4de`
+(GitHub asset digest + `.sha256` sidecar). Downloaded to scratch
+for comparison only and hash re-verified locally; not vendored or
+redistributed (repo has no LICENSE; derived from GPL-3.0 Fenix46
+tree, attribution unresolved for redistribution). Independent
+public corroboration: Fenix46 issue #33 reports retail 14.40 use
+of exactly this hash. Fenix46's own v0.1.3 release asset is a
+different binary: 2,031,528 bytes, SHA-256
+`c84ffeb09eb91c861d4a9ea523dd4c4c8237e04781242c1ec89237f33dd8b6b5`,
+built by GitHub Actions.
+
+Comparison with our deterministic build
+(`8611b0d0455a46b47aa44fb09e70a1faf29e3b1c83d0f2f4f6169a0a73637002`,
+2,029,680 bytes):
+
+- Source: same v0.1.3 base `bab8b0e`, but porter binary includes
+  ReSo72's shared-area patch (`0ccc276`) absent from our build.
+- Compiler: porter ELF strings show clang-21.1.8; ours clang/lld
+  18.1.3. Porter ELF carries a BuildID and embedded build path;
+  ours deliberately has neither (deterministic recipe).
+- Hash/size: all three binaries (porter, Fenix46 release, ours)
+  differ in both.
+
+Classification: **same source base, different binary**. Not an
+exact hash match and not verified-equivalent provenance; matching
+version label does not transfer the porter test result.
+
+Verdict: **No** — we cannot establish our exact binary is the
+one tested on retail Slim 14.40. Remaining blocker unchanged: no
+documented retail-14.40 test of hash `8611b0d0…7002` (or of the
+Fenix46 release hash). Next concrete step: external primary test
+report naming our exact hash, or adopt the porter hash itself
+with licence/attribution resolved — owner decision required
+before any retail session.
