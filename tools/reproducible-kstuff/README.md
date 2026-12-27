@@ -48,3 +48,7 @@ hash; a red run prints the runner's hash for comparison. Either
 result is evidence about cross-machine reproducibility — neither is
 a retail-console test, and the readiness verdict stays NO-GO until
 an exact hash is documented tested on retail Slim 14.40.
+
+Workflow status: added by owner as `.github/workflows/kstuff.yml`
+(commit `c9cc549`), active. This README change triggers its first
+run (push path filter); green = clean runner reproduced `8b0a306c…`.

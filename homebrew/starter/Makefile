@@ -13,8 +13,9 @@ TEST_BOOT := test_bootmedia$(EXE)
 TEST_HW := test_hwcompat$(EXE)
 TEST_CLI := test_cli$(EXE)
 TEST_ELF := test_elfcheck$(EXE)
-LIB_SRC := src/app.c src/log.c src/config.c src/input.c src/fb.c src/platform.c src/hwinfo.c src/bootmedia.c src/hwcompat.c src/elfcheck.c
-HEADERS := src/app.h src/log.h src/config.h src/input.h src/fb.h src/platform.h src/hwinfo.h src/bootmedia.h src/hwcompat.h src/elfcheck.h
+TEST_AD := test_arena_diag$(EXE)
+LIB_SRC := src/app.c src/log.c src/config.c src/input.c src/fb.c src/platform.c src/hwinfo.c src/bootmedia.c src/hwcompat.c src/elfcheck.c src/arena.c src/diag.c
+HEADERS := src/app.h src/log.h src/config.h src/input.h src/fb.h src/platform.h src/hwinfo.h src/bootmedia.h src/hwcompat.h src/elfcheck.h src/arena.h src/diag.h
 
 all: $(APP)
 
@@ -35,6 +36,9 @@ $(TOOL_ELF): tools/elf_check.c src/elfcheck.c src/elfcheck.h
 $(TEST_ELF): tests/test_elfcheck.c src/elfcheck.c src/elfcheck.h
 	$(CC) $(CFLAGS) -o $@ tests/test_elfcheck.c src/elfcheck.c
 
+$(TEST_AD): tests/test_arena_diag.c src/arena.c src/diag.c src/arena.h src/diag.h
+	$(CC) $(CFLAGS) -o $@ tests/test_arena_diag.c src/arena.c src/diag.c
+
 $(TEST_APP): tests/test_app.c src/app.c src/app.h
 	$(CC) $(CFLAGS) -o $@ tests/test_app.c src/app.c
 
@@ -53,7 +57,7 @@ $(TEST_HW): tests/test_hwcompat.c src/hwcompat.c src/hwinfo.c src/platform.c src
 $(TEST_CLI): tests/test_cli.c
 	$(CC) $(CFLAGS) -o $@ tests/test_cli.c
 
-test: $(TEST_APP) $(TEST_FW) $(TEST_PLAT) $(TEST_BOOT) $(TEST_HW) $(TEST_CLI) $(TEST_ELF) $(TOOLS)
+test: $(TEST_APP) $(TEST_FW) $(TEST_PLAT) $(TEST_BOOT) $(TEST_HW) $(TEST_CLI) $(TEST_ELF) $(TEST_AD) $(TOOLS)
 	./$(TEST_APP)
 	./$(TEST_FW)
 	./$(TEST_PLAT)
@@ -61,11 +65,12 @@ test: $(TEST_APP) $(TEST_FW) $(TEST_PLAT) $(TEST_BOOT) $(TEST_HW) $(TEST_CLI) $(
 	./$(TEST_HW)
 	./$(TEST_CLI)
 	./$(TEST_ELF)
+	./$(TEST_AD)
 
 run: $(APP)
 	./$(APP)
 
 clean:
-	rm -f $(APP) $(TOOLS) $(TEST_APP) $(TEST_FW) $(TEST_PLAT) $(TEST_BOOT) $(TEST_HW) $(TEST_CLI) $(TEST_ELF) mini-ps5-starter bootmedia_check hwcompat_check elf_check test_app test_framework test_platform test_bootmedia test_hwcompat test_cli test_elfcheck
+	rm -f $(APP) $(TOOLS) $(TEST_APP) $(TEST_FW) $(TEST_PLAT) $(TEST_BOOT) $(TEST_HW) $(TEST_CLI) $(TEST_ELF) $(TEST_AD) mini-ps5-starter bootmedia_check hwcompat_check elf_check test_app test_framework test_platform test_bootmedia test_hwcompat test_cli test_elfcheck test_arena_diag
 
 .PHONY: all tools test run clean

@@ -12,7 +12,7 @@ hardware. Original code is kept separate from external components
 
 1. **Homebrew framework** (`homebrew/starter/`, `homebrew/payload/`):
    portable C11 modules, host-tested, then payload-target builds with
-   the pinned SDK. Next: arena/memory manager, diagnostics ring log.
+   the pinned SDK. Arena + diagnostics landed cycle 2; next: payload-side use of both.
 2. **Payload infrastructure**: ELF handling (validator landed:
    `src/elfcheck.*` + `elf_check` CLI), deterministic builds,
    cross-machine CI reproduction of recorded hashes.
@@ -41,3 +41,10 @@ Documentation alone does not count as a cycle.
   signal). Pure in-memory, overflow-checked, unit-tested with
   synthetic ELFs, CLI `elf_check <file>` (exit 0/1/2).
   Validating structure does not prove a payload runs on console.
+
+- Cycle 2: `src/arena.*` caller-owned bump allocator (alignment,
+  overflow-checked zero-alloc, strdup, mark/rewind, stats, no
+  malloc/OS calls) and `src/diag.*` fixed diagnostics ring log
+  (sequence/level/code/value/message, dropped count, formatter,
+  no allocation or I/O). Host tests `test_arena_diag`; 8 suites pass.
+  Off-console framework code; not console-verified.

@@ -369,3 +369,18 @@ on a clean ubuntu-24.04 runner once the owner adds it; until that
 run is green it remains unproven. Verdict NO-GO unchanged; blocker
 remains no documented retail-14.40 test of an exact hash. Nothing
 run on a console; ELF not distributed.
+
+## Workflow added; cross-machine run triggered by this change
+
+Owner added the workflow as `.github/workflows/kstuff.yml`
+(commit `c9cc549`, "Add GitHub Actions workflow for reproducible
+kstuff"), verified present and active via the GitHub API
+(workflow "Reproducible kstuff", ubuntu-24.04, contents:read).
+Main CI run on `c9cc549` completed success. The reproducible
+workflow itself had not run yet at verification time: its push
+path filter (`tools/reproducible-kstuff/**`) did not match the
+workflow-file-only commit. This change touches
+`tools/reproducible-kstuff/README.md`, which triggers it; a green
+run proves a clean GitHub runner reproduces `8b0a306c…`
+cross-machine. Until that run is observed green, cross-machine
+reproducibility remains unproven and verdict NO-GO is unchanged.
