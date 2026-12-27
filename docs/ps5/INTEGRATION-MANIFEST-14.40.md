@@ -226,3 +226,53 @@ Fenix46 release hash). Next concrete step: external primary test
 report naming our exact hash, or adopt the porter hash itself
 with licence/attribution resolved — owner decision required
 before any retail session.
+
+## v0.1.3 + shared-area patch deterministic build (2026-12-27, from 07ecefc)
+
+Built Fenix46 `0ccc276d10519ed834a787b8e6821fe87010e381`
+(= v0.1.3 `bab8b0e` + ReSo72 shared-area fix, one file
+`src/uelf/shared_area.h`, GPL-3.0) with the deterministic recipe
+above (CI recipe + build-id=none, file-prefix-maps via CC/HOSTCC
+wrappers, yasm dwarf2 dropped; clang/lld 18.1.3 noble .deb
+extraction with `LLVM_CONFIG` pinned to the 18 toolchain so the
+SDK does not pick up a newer system LLVM, nasm 2.16.01, yasm
+1.3.0, SDK `dfcd88c`, SQLite 3.46.1 sha256-verified, defaults
+P2=1/P3=1/ShellCore enabled, HOSTCC=gcc). Two independent clean
+builds (including submodule trees) from different directory
+paths/depths, same SDK install:
+
+- Both exit 0, ELF64 x86-64 ET_DYN, 2,028,376 bytes, sha256
+  `e455ad249be67c3a4f3651c8ddd49c342108306dc2c4b482678ac13bac574c0a`,
+  `cmp` byte-identical, no build-id note, no embedded build path.
+  (Hash differs from the earlier `8611b0d0…7002` recording because
+  toolchain provisioning differed — LLVM_CONFIG pin and fully
+  clean submodule trees; that recording stays as-is above.)
+
+Key finding: under the porter/CI flags (P2=1, P3=1) the
+shared-area patch is a **byte-level no-op** — `SHARED_AREA_SIZE`
+is already 16384 via `KSTUFF_FPKG_P2 || KSTUFF_FSELF_P3`, so
+building unpatched `bab8b0e` with the same recipe produced the
+identical hash `e455ad24…c0a` (`cmp` identical). The patch only
+changes behaviour for minimal no-TF builds with P2=P3=0. So the
+patched and unpatched deterministic artefacts are the same binary;
+adopting the patch does not move our artefact closer to the
+porter ELF under these flags.
+
+Source equivalence vs porter: porter `patches/14_40.h` is
+byte-identical to `bab8b0e:src/core/offsets/14_40.h`, and porter
+`patches/shared_area-no-tf-size.patch` is exactly the `0ccc276`
+change. Porter build flags (`build.sh`:
+`KSTUFF_DIAG_SKIP_SHELLCORE=0 KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1`)
+match our defaults. Functional markers match (14.40 profile,
+ShellCore patch strings). Remaining differences are toolchain
+only: porter ELF (2,032,824 B, `67baa701…2b4de`, re-verified in
+scratch then deleted, not redistributed) carries a BuildID,
+embedded build path, and clang 21.1.8/22.1.2 comment strings;
+ours is clang 18.1.3, deterministic, 4,448 B smaller.
+
+Classification unchanged: **same source + same flags, different
+binary** (toolchain/provenance difference, not source). Verdict
+unchanged **NO-GO** for exact-chain 14.40 claim. Single blocker:
+no documented retail-14.40 test of hash `e455ad24…c0a`. HV/Linux
+unchanged (loader <=13.60, no HV escape). Nothing run on a
+console; ELF not distributed, hash only.
