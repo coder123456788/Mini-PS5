@@ -14,7 +14,7 @@
 #
 # Recipe: Fenix46 CI recipe (ubuntu-24.04, clang/lld/llvm 18.1.3,
 # nasm 2.16.01, yasm 1.3.0, PS5 Payload SDK dfcd88c, SQLite 3.46.1)
-# plus the four documented deterministic deviations:
+# plus the five documented deterministic deviations:
 #   1. -Wl,--build-id=none on the kstuff.elf link line
 #   2. -ffile-prefix-map for the source tree and SDK via CC/HOSTCC wrappers
 #   3. yasm -g dwarf2 dropped from the src/kelf.o rule
@@ -23,6 +23,11 @@
 #      varied by clone location/machine (cycle 3 root cause:
 #      identical objects, different link order, .text shifted 16 B).
 #      $(sort ...) pins it; sorted order reproduces e455ad24…
+#   5. BearSSL archive members sorted: upstream archives via
+#      `find build/obj -name '*.o' -exec ar crs {} +`, again
+#      readdir order. After deviation 4 the GitHub runner produced
+#      correct size 2,028,376 B but hash 698e12e8… vs local
+#      e455ad24…; archive order is the remaining find-order input.
 # Deviations are applied to the scratch clone only, never upstream.
 #
 # Usage: build.sh [work-dir]
@@ -116,6 +121,16 @@ if grep -q 'dwarf2' "$SRC/Makefile"; then echo "dwarf2 still present"; exit 1; f
 # filesystem readdir order)
 sed -i "s|^SRC := \$(shell find src -name '\*.c' -not -path 'src/uelf/\*')|SRC := \$(sort \$(shell find src -name '*.c' -not -path 'src/uelf/*'))|" "$SRC/Makefile"
 grep -q '^SRC := $(sort $(shell find' "$SRC/Makefile" || { echo "SRC sort deviation failed"; exit 1; }
+# 5. sort BearSSL archive member order
+python3 - "$SRC/Makefile" <<'PYEOF'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1]); s = p.read_text()
+old = '\t@find "$(BEARSSL)/build/obj" -type f -name \'*.o\' -exec $(HOSTAR) crs "$@" {} +'
+new = '\t@find "$(BEARSSL)/build/obj" -type f -name \'*.o\' | LC_ALL=C sort | xargs $(HOSTAR) crs "$@"'
+assert old in s, "BearSSL ar line not found"
+p.write_text(s.replace(old, new))
+PYEOF
+grep -q 'LC_ALL=C sort | xargs $(HOSTAR)' "$SRC/Makefile" || { echo "BearSSL sort deviation failed"; exit 1; }
 # 2. file-prefix-maps via CC/HOSTCC wrappers
 cat > "$WORK/cc-wrap" <<EOF
 #!/bin/sh
@@ -147,6 +162,7 @@ if [ "$HASH" = "$EXPECTED_SHA256" ]; then
   echo "REPRODUCED: hash matches the recorded deterministic artefact"
 else
   echo "::error title=kstuff hash mismatch::size=$SIZE sha256=$HASH expected=$EXPECTED_SHA256 clang=$("$LLVM_BINDIR/clang" --version | head -1) gcc=$(gcc --version | head -1) nasm=$(nasm -v) yasm=$(yasm --version | head -1)"
+  echo "::error title=kstuff diagnostics::sections=$(readelf -S -W "$ELF" | grep -E '^  \[' | awk '{print $2":"$6}' | tr '\n' ',') bearssl_members=$(ar t "$SRC/module/BearSSL/build/libbearssl.a" | sha256sum | cut -c1-16) objects=$(cd "$SRC" && find src build -name '*.o' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-16)"
   echo "MISMATCH: hash differs from the recorded artefact" >&2
   exit 1
 fi

@@ -437,3 +437,14 @@ storage, read-only behaviour unchanged), host tests pass,
 payload ELF 111,864 B sha256
 `e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54`
 identical across two SDK installs/paths. Not console-verified.
+
+Actions run on cycle-3 commit `dcdb33d` (52104037985): main CI
+green; reproducible workflow failed with correct size 2,028,376 B
+but runner hash `698e12e8…0da4` vs local `e455ad24…c0a` — SRC
+sort fixed size/layout, one find-order input remained: BearSSL
+archive creation (`find build/obj -name '*.o' -exec ar crs {} +`).
+Deviation 5 sorts archive members (`LC_ALL=C sort | xargs ar`);
+local clean build still reproduces `e455ad24…c0a` exactly.
+Mismatch diagnostics annotation added (section sizes, BearSSL
+member-order hash, object hash). Cross-machine claim still
+pending a green Actions run on the deviation-5 change.

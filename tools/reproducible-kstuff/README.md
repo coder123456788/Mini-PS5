@@ -23,12 +23,13 @@ Then:
 tools/reproducible-kstuff/build.sh [work-dir]
 ```
 
-The script applies the four documented deterministic deviations to
+The script applies the five documented deterministic deviations to
 its scratch clone only (build-id=none, file-prefix-maps via CC/HOSTCC
 wrappers, yasm DWARF dropped, and SRC sorted — upstream
 `$(shell find ...)` inherits filesystem readdir order, which
 varied link order and hash by clone location/machine; cycle 3
-root cause, objects byte-identical, .text shifted 16 B), pins `LLVM_CONFIG=llvm-config-18`
+root cause, objects byte-identical, .text shifted 16 B; and
+BearSSL archive members sorted, same find-order issue), pins `LLVM_CONFIG=llvm-config-18`
 (the SDK otherwise prefers the newest llvm-config on PATH), builds
 with defaults P2=1/P3=1/ShellCore, and checks the result against the
 script's hash

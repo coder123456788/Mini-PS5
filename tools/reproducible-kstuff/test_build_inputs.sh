@@ -18,6 +18,7 @@ check "build-id deviation"     -- '--build-id=none'
 check "prefix-map deviation"   'ffile-prefix-map'
 check "yasm dwarf deviation"   'dwarf2'
 check "SRC sort deviation"     'SRC := $(sort $(shell find'
+check "BearSSL sort deviation" 'LC_ALL=C sort | xargs $(HOSTAR)'
 check "llvm-config pinned"     'LLVM_CONFIG.*llvm-config-18'
 check "submodules recursive"   'submodule update --init --recursive'
 
