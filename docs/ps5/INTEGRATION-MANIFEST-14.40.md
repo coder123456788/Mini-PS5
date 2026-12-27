@@ -9,9 +9,9 @@ not a test result on retail hardware and not a turnkey chain.
 
 | Component | Pinned ref | Licence | Evidence for Slim 14.40 | Gap |
 |---|---|---|---|---|
-| ElNino entry | BreadJS/elnino `e58691e` (2026-12-25); HEAD moved to `c8f63be` by 2026-12-27, not adopted | GPL-3.0 | Porter-tested end-to-end on retail Slim 14.40 (external) | Not in Mini-PS5; success rate / SKU unknown; newer HEAD unreviewed |
-| elfldr | ps5-payload-dev/elfldr `569a642` | GPL-3.0 | ElNino ships a patched `elfldr.elf` (sha256 `64f883bd…bea5`, patched for 14.40 in ElNino `6047542`) | Shipped binary is not proven built from pinned upstream; do not vendor the binary |
-| Payload Manager | itsPLK/ps5-payload-manager `f4f014e` (v0.6.6 changelog) | GPL-3.0 | ElNino ships `payloads/pldmgr_v0.6.6.elf` (sha256 `a8034055…39f`) | Same binary-provenance gap as elfldr |
+| ElNino entry | BreadJS/elnino `e58691e` (2026-12-25); HEAD `c8f63be` reviewed 2026-12-27, not adopted (see below) | GPL-3.0 | Porter-tested end-to-end on retail Slim 14.40 (external) | Not in Mini-PS5; success rate / SKU unknown; newer HEAD unreviewed |
+| elfldr | ps5-payload-dev/elfldr `569a642` | GPL-3.0 | ElNino ships a patched `elfldr.elf` (sha256 `64f883bd…bea5`, patched for 14.40 in ElNino `6047542`) | Own build from pin: same size/layout, hash differs (see below); do not vendor shipped binary |
+| Payload Manager | itsPLK/ps5-payload-manager `f4f014e` (v0.6.6 changelog) | GPL-3.0 | ElNino ships `payloads/pldmgr_v0.6.6.elf` (sha256 `a8034055…39f`) | Shipped title string confirms `f4f014e`; own build same size, hash differs (build-date embedded) |
 | kstuff (Fenix46) | Fenix46/kstuff-ng-14.xx `a71eb42` | GPL-3.0 | v0.1.3 porter-tested 14.40; HEAD not documented retail-14.40-verified | Retail verification of HEAD still missing (see build below) |
 | ReSo72 ELF | author build | none found | Author-reported retail 14.40 | Do not redistribute bare; no licence |
 | PS5 Payload SDK | ps5-payload-dev/sdk `dfcd88c` | GPL-3.0 | Build dependency only | — |
@@ -52,9 +52,47 @@ verify HEAD on retail 14.40, and kstuff provides neither the initial
 exploit nor hypervisor access. Linux boot remains blocked (loader
 ≤13.60, no 14.40 HV escape).
 
+## ElNino HEAD review: `e58691e` -> `c8f63be` (2026-12-27)
+
+8 commits / 3 merged PRs, 5 files, +6,251/-354 (mostly
+`src/native/boot.fast.js` unrolled retry blocks). Changes: fd-table
+reclaim hardening + in-run retry on `P12FD_ENTRY_MISS`, CPU-affinity
+pin, FontRanges spray release (OOM), batched beacon telemetry,
+restart message, `start.sh` shebang. Shipped `elfldr.elf` /
+`pldmgr_v0.6.6.elf` unchanged (hashes above re-verified).
+
+Evidence: retry path author-tested on 14.23 only, explicitly still
+needs a real miss run on other firmwares; no 14.40 test evidence for
+the new HEAD. Decision: **do not adopt yet**. Keep `e58691e` as the
+porter-tested 14.40 pin; track `c8f63be` as candidate pending
+14.40-specific evidence. Adopting would trade tested-for-14.40 for
+stability claims tested elsewhere.
+
+## elfldr / Payload Manager provenance builds (offline, 2026-12-27)
+
+Same scratch toolchain/SDK as kstuff build (clang/lld 18.1.3,
+SDK `dfcd88c`). Payload Manager deps per its `build_deps.sh`
+(libmicrohttpd 1.0.1, mbedTLS 3.6.0, libcurl 8.18.0) built into the
+scratch SDK; frontend built with npm (embeds commit + build date in
+title, so exact-hash reproduction is impossible by design).
+
+| Artefact | Own build | ElNino shipped | Match |
+|---|---|---|---|
+| elfldr `569a642` | 394,480 B, sha256 `965b35dc…01a3` | 394,480 B, `64f883bd…bea5` | Size/section layout identical (`.rodata` same size/offset; `.text` differs 0x90 B); hash differs |
+| pldmgr `f4f014e` | 2,845,144 B, sha256 `10807ccd…90e` | 2,845,144 B, `a8034055…39f` | Size/layout identical (`.text` differs 0x20 B); shipped title string reads `f4f014e, built at 2026-12-05` — exact pin confirmed |
+
+Interpretation: shipped binaries are consistent with builds of the
+pinned sources plus ElNino's 14.40 byte patches (`6047542`, same-size
+patch) and build-environment differences (SDK vintage, embedded
+date/CA bundle, build path — elfldr hash changed when rebuilt from a
+different directory, so cross-path reproducibility is not claimed).
+Provenance gap narrowed from "unknown origin" to "pinned source +
+documented patch, not bit-identical". Binaries still not vendored;
+hashes only. Nothing run on a console.
+
 ## Remaining gaps / safest next milestone
 
-1. Review ElNino `c8f63be` vs pinned `e58691e` before adopting.
-2. Binary provenance for shipped elfldr/pldmgr ELFs (build from pinned
-   upstreams and compare, or keep hash-only record).
+1. ElNino `c8f63be` adoption pending 14.40-specific evidence.
+2. Fenix46 HEAD retail-14.40 verification still missing; HV/Linux
+   still blocked (loader <=13.60).
 3. Explicit decision before any retail session; none has happened.
