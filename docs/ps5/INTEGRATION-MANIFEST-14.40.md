@@ -391,3 +391,13 @@ green. Cross-machine `8b0a306c…` therefore NOT yet proven.
 build.sh now emits the runner's actual size/hash/tool versions as
 a workflow annotation on mismatch so the next run identifies the
 difference instead of failing silently.
+
+Second run (52101983891) annotation: size 2,028,392 (same),
+sha256 `b3df188d…e989`, clang 18.1.3 / gcc 13.3.0 / nasm 2.16.01 /
+yasm 1.3.0 — same versions, different hash. Local re-run of
+build.sh twice gave a third hash, `894cab99…f397`, byte-identical
+between the two local runs. So the recipe is deterministic on one
+machine but environment-sensitive across machines/installs;
+`8b0a306c…` is not cross-machine reproduced. Next diagnostic:
+per-section hash comparison (runner vs local) to isolate which
+component varies. Verdict NO-GO unchanged.
