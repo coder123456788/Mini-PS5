@@ -2,22 +2,27 @@
 # Reproduce the deterministic kstuff artefact recorded in
 # docs/ps5/INTEGRATION-MANIFEST-14.40.md:
 #   Fenix46/kstuff-ng-14.xx 0ccc276 (v0.1.3 bab8b0e + shared-area fix)
-#   sha256 8b0a306c6a7440df5aa9e6ccdda7618866232d1448b93ea3b3bcec59ec5a3d05
-#   2,028,392 bytes, ELF64 x86-64 ET_DYN
-# Note: this differs by 16 bytes from the earlier recorded
-# e455ad24…c0a (2,028,376 B). Implementing the documented recipe
-# exactly as written yields 8b0a306c… deterministically (verified
-# across build paths, serial/parallel, extracted vs apt-installed
-# toolchain, 2026-12-27); the e455ad24 recording must have had one
-# further undocumented provisioning difference. This script pins
-# the hash it actually reproduces; see manifest.
+#   sha256 e455ad249be67c3a4f3651c8ddd49c342108306dc2c4b482678ac13bac574c0a
+#   2,028,376 bytes, ELF64 x86-64 ET_DYN
+# Cycle 3 root cause of the cross-machine mismatch: upstream
+# `SRC := $(shell find ...)` inherits filesystem readdir order, so
+# link order varied by clone location/machine (local 894cab99…,
+# GitHub runner b3df188d…, another local order 8b0a306c…; all
+# 2,028,392 B, objects byte-identical, .text shifted 16 B).
+# Deviation 4 sorts SRC; sorted order reproduces the originally
+# recorded e455ad24… (2,028,376 B). See manifest.
 #
 # Recipe: Fenix46 CI recipe (ubuntu-24.04, clang/lld/llvm 18.1.3,
 # nasm 2.16.01, yasm 1.3.0, PS5 Payload SDK dfcd88c, SQLite 3.46.1)
-# plus the three documented deterministic deviations:
+# plus the four documented deterministic deviations:
 #   1. -Wl,--build-id=none on the kstuff.elf link line
 #   2. -ffile-prefix-map for the source tree and SDK via CC/HOSTCC wrappers
 #   3. yasm -g dwarf2 dropped from the src/kelf.o rule
+#   4. SRC sorted: upstream `SRC := $(shell find src -name '*.c' ...)`
+#      inherits filesystem readdir order, so link order (and hash)
+#      varied by clone location/machine (cycle 3 root cause:
+#      identical objects, different link order, .text shifted 16 B).
+#      $(sort ...) pins it; sorted order reproduces e455ad24…
 # Deviations are applied to the scratch clone only, never upstream.
 #
 # Usage: build.sh [work-dir]
@@ -33,8 +38,8 @@ SDK_REPO=https://github.com/ps5-payload-dev/sdk.git
 SDK_COMMIT=dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
 SQLITE_URL=https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
 SQLITE_SHA256=77823cb110929c2bcb0f5d48e4833b5c59a8a6e40cdea3936b99e199dbbe5784
-EXPECTED_SHA256=8b0a306c6a7440df5aa9e6ccdda7618866232d1448b93ea3b3bcec59ec5a3d05
-EXPECTED_SIZE=2028392
+EXPECTED_SHA256=e455ad249be67c3a4f3651c8ddd49c342108306dc2c4b482678ac13bac574c0a
+EXPECTED_SIZE=2028376
 
 WORK="${1:-$(mktemp -d)}"
 mkdir -p "$WORK"
@@ -107,6 +112,10 @@ grep -q -- '--build-id=none' "$SRC/Makefile"
 # 3. drop yasm DWARF from src/kelf.o (embeds absolute cwd)
 sed -i 's|$(YASM) -f elf64 -g dwarf2|$(YASM) -f elf64|' "$SRC/Makefile"
 if grep -q 'dwarf2' "$SRC/Makefile"; then echo "dwarf2 still present"; exit 1; fi
+# 4. sort find-derived source list (link order must not depend on
+# filesystem readdir order)
+sed -i "s|^SRC := \$(shell find src -name '\*.c' -not -path 'src/uelf/\*')|SRC := \$(sort \$(shell find src -name '*.c' -not -path 'src/uelf/*'))|" "$SRC/Makefile"
+grep -q '^SRC := $(sort $(shell find' "$SRC/Makefile" || { echo "SRC sort deviation failed"; exit 1; }
 # 2. file-prefix-maps via CC/HOSTCC wrappers
 cat > "$WORK/cc-wrap" <<EOF
 #!/bin/sh

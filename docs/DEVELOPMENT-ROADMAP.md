@@ -12,7 +12,8 @@ hardware. Original code is kept separate from external components
 
 1. **Homebrew framework** (`homebrew/starter/`, `homebrew/payload/`):
    portable C11 modules, host-tested, then payload-target builds with
-   the pinned SDK. Arena + diagnostics landed cycle 2; next: payload-side use of both.
+   the pinned SDK. Arena + diagnostics landed cycle 2, payload-side use cycle 3;
+   next: hardware/diagnostics reporting depth.
 2. **Payload infrastructure**: ELF handling (validator landed:
    `src/elfcheck.*` + `elf_check` CLI), deterministic builds,
    cross-machine CI reproduction of recorded hashes.
@@ -48,3 +49,12 @@ Documentation alone does not count as a cycle.
   (sequence/level/code/value/message, dropped count, formatter,
   no allocation or I/O). Host tests `test_arena_diag`; 8 suites pass.
   Off-console framework code; not console-verified.
+
+- Cycle 3: cross-machine kstuff reproducibility root-caused and
+  fixed — upstream `$(shell find ...)` link order inherited
+  filesystem readdir order; sorting SRC reproduces recorded
+  `e455ad24…c0a` in two clean local builds (different paths,
+  cmp-identical), regression `test_build_inputs.sh`. Actions
+  green still required before claiming cross-machine. Payload
+  arena/diag integration shipped, host tests pass, payload ELF
+  hash `e3616624…de54` twice identical. Not console-verified.

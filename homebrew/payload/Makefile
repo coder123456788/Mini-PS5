@@ -24,17 +24,17 @@ LDLIBS := -lkernel_sys
 
 all: $(ELF)
 
-$(ELF): main.c report.c report.h
+$(ELF): main.c report.c report.h ../starter/src/arena.c ../starter/src/arena.h ../starter/src/diag.c ../starter/src/diag.h
 ifndef PS5_PAYLOAD_SDK
 	$(error PS5_PAYLOAD_SDK is undefined; see README.md)
 endif
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ main.c report.c $(LDLIBS)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ main.c report.c ../starter/src/arena.c ../starter/src/diag.c $(LDLIBS)
 
 test: test_report
 	./test_report
 
-test_report: test_report.c report.c report.h
-	cc -Wall -Wextra -Werror -O2 -o $@ test_report.c report.c
+test_report: test_report.c report.c report.h ../starter/src/arena.c ../starter/src/diag.c
+	cc -Wall -Wextra -Werror -O2 -o $@ test_report.c report.c ../starter/src/arena.c ../starter/src/diag.c
 
 clean:
 	rm -f $(ELF) test_report

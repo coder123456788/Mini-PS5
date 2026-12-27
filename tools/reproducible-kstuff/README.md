@@ -23,18 +23,20 @@ Then:
 tools/reproducible-kstuff/build.sh [work-dir]
 ```
 
-The script applies the three documented deterministic deviations to
+The script applies the four documented deterministic deviations to
 its scratch clone only (build-id=none, file-prefix-maps via CC/HOSTCC
-wrappers, yasm DWARF dropped), pins `LLVM_CONFIG=llvm-config-18`
+wrappers, yasm DWARF dropped, and SRC sorted — upstream
+`$(shell find ...)` inherits filesystem readdir order, which
+varied link order and hash by clone location/machine; cycle 3
+root cause, objects byte-identical, .text shifted 16 B), pins `LLVM_CONFIG=llvm-config-18`
 (the SDK otherwise prefers the newest llvm-config on PATH), builds
 with defaults P2=1/P3=1/ShellCore, and checks the result against the
 script's hash
-`8b0a306c6a7440df5aa9e6ccdda7618866232d1448b93ea3b3bcec59ec5a3d05`
-(2,028,392 bytes). This is 16 bytes larger than the earlier
-recorded `e455ad24…c0a`; implementing the documented recipe as
-written yields `8b0a306c…` deterministically, so the earlier
-recording had one further undocumented provisioning difference
-(see manifest). It exits non-zero on mismatch and prints both
+`e455ad249be67c3a4f3651c8ddd49c342108306dc2c4b482678ac13bac574c0a`
+(2,028,376 bytes), the originally recorded deterministic hash.
+Unsorted link orders produced `894cab99…` (local), `b3df188d…`
+(GitHub runner) and `8b0a306c…` (another local order), all
+2,028,392 bytes. Regression: `test_build_inputs.sh` (no network). It exits non-zero on mismatch and prints both
 hashes. The ELF is not distributed by Mini-PS5; only hashes are
 recorded.
 
@@ -50,5 +52,6 @@ a retail-console test, and the readiness verdict stays NO-GO until
 an exact hash is documented tested on retail Slim 14.40.
 
 Workflow status: added by owner as `.github/workflows/kstuff.yml`
-(commit `c9cc549`), active. This README change triggers its first
-run (push path filter); green = clean runner reproduced `8b0a306c…`.
+(commit `c9cc549`), active. Runs on unsorted recipe failed with
+runner hash `b3df188d…`; cycle 3 fix must be observed green on
+Actions before cross-machine reproducibility is claimed.

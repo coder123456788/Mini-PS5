@@ -14,7 +14,10 @@ not hypervisor access and not Linux progress.
 - Source verified: yes, in this directory.
 - Build verified: yes, offline, two clean builds from different
   directory paths produced byte-identical output (below).
-- Host tests: `make test` covers the message formatting.
+- Host tests: `make test` covers message formatting plus arena/diag use.
+- Cycle 3: payload-side arena + diagnostics ring integrated
+  (`../starter/src/arena.*`, `diag.*`; static caller-owned storage,
+  read-only behaviour unchanged).
 - Console verified: **no**. It has not been run on a retail
   console. Interface assumptions (notification request layout,
   `sceKernelGetHwModelName`, `sceKernelGetCpuTemperature` via
@@ -43,9 +46,10 @@ make test   # host tests, no SDK needed
 
 Built 2026-12-27 with the inputs above:
 
-- `mini-ps5-payload.elf`, 111,424 bytes, ELF64 x86-64 PIE.
+- `mini-ps5-payload.elf`, 111,864 bytes, ELF64 x86-64 PIE.
 - SHA-256:
-  `3d1c8f65259190737dce4ceb8a9bde7a19c3908536f3c73ed19e8e866a5f62ff`
+  `e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54`
+  (cycle 3, arena/diag integrated; previous `3d1c8f65…62ff`)
 - Second clean build from a different path: identical hash,
   `cmp` byte-identical. Same machine and SDK install, so
   cross-machine reproducibility is not yet claimed.

@@ -401,3 +401,39 @@ machine but environment-sensitive across machines/installs;
 `8b0a306c…` is not cross-machine reproduced. Next diagnostic:
 per-section hash comparison (runner vs local) to isolate which
 component varies. Verdict NO-GO unchanged.
+
+## Cycle 3: cross-machine reproducibility root cause + fix (2026-12-27, from 9018257)
+
+Byte comparison of two local builds (short vs long work path):
+same size 2,028,392 B, 1,602,486 differing bytes, `.text` 16 B
+larger in one, entry shifted 16 B, `.bss` compensating. Every
+object/archive and SDK library was byte-identical; only the link
+command's object order differed. Cause: upstream Makefile
+`SRC := $(shell find src -name '*.c' ...)` inherits filesystem
+readdir order, so link order varies by clone location/machine.
+That explains all three unsorted hashes: local `894cab99…f397`,
+GitHub runner `b3df188d…e989`, another local order `8b0a306c…`,
+all 2,028,392 B with identical toolchain versions (clang 18.1.3,
+gcc 13.3.0, nasm 2.16.01, yasm 1.3.0). Timestamps/build-id/paths
+were already pinned and were not the cause.
+
+Fix (deviation 4, scratch clone only): `SRC := $(sort $(shell
+find ...))`. Sorted order reproduces the originally recorded
+deterministic artefact exactly: sha256
+`e455ad249be67c3a4f3651c8ddd49c342108306dc2c4b482678ac13bac574c0a`,
+2,028,376 B. Two clean local builds from different paths
+(`/tmp/a2`, `~/workspace/cycle3-second-clean-build`) both
+REPRODUCED, `cmp` byte-identical. Regression test
+`tools/reproducible-kstuff/test_build_inputs.sh` pins inputs and
+the sort transform. Cross-machine reproducibility is NOT claimed
+until the GitHub Actions run on this change is observed green.
+Verdict NO-GO unchanged: no documented retail-14.40 test of this
+exact hash; CI results are not console verification. Nothing run
+on a console; ELF not distributed.
+
+Parallel original component: payload-side arena + diagnostics
+ring integration (`homebrew/payload/`, static caller-owned
+storage, read-only behaviour unchanged), host tests pass,
+payload ELF 111,864 B sha256
+`e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54`
+identical across two SDK installs/paths. Not console-verified.
