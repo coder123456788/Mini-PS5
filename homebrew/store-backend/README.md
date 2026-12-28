@@ -19,7 +19,7 @@ See `docs/ps5/PKG-STORE-14.40.md` for the component map.
   tab. Failures land in `failed` with a stable error string
   (`download_http_404`, `checksum_mismatch`,
   `pkg_manager_unreachable`, ...) and can be re-queued.
-- `payload_main.c` — PS5 payload on port 8846:
+- `payload_main.c` — PS5 payload on port 8847 (moved from 8846, see below):
   `GET /api/v2/status`, `POST /api/v2/install?id=<id>`,
   `POST /api/v2/retry?id=<id>` (synchronous). Downloads use
   SceHttp2 (http/https; API shape from the pinned SDK
@@ -44,8 +44,12 @@ Hardened: catalog/queue/buffers static (were ~60KB on the payload
 main stack), SIGPIPE ignored, 5s client recv/send timeouts,
 `sceNetCtlInit` best-effort, `sin_len` set, bind retried 5x, and
 every startup stage notifies + appends to
-`/data/mini-ps5-store/backend.log` with errno. Rebuilt ELF
+`/data/mini-ps5-store/backend.log` with errno. Rebuilt ELF (8847)
 114,072 bytes, SHA-256
-`bfeac8f36b995a4a270b35f7775459cfcc5e262085d5c1b9eaccc5d4c0150414`;
-retest pending: expect "starting" then "ready on port 8846"
-notifications, or a stage failure with errno.
+`45dfb516cc70f7c6241855c778740d45a665d4b5236c7d309ed7bc5157472f65`;
+Retest then showed errno=48: the hung pre-fix instance still
+holds 8846 and Active Processes lists every payload as
+`payload.elf`, so it cannot be identified/killed safely.
+Default port therefore moved 8846 -> 8847; expect "starting"
+then "ready on port 8847", then GET
+`http://<PS5-IP>:8847/api/v2/status`.

@@ -1,4 +1,4 @@
-/* Mini PS5 Store backend payload (port 8846): catalog/queue/health
+/* Mini PS5 Store backend payload (port 8847): catalog/queue/health
  * JSON plus download+install for native Store integration.
  * Download uses SceHttp2 (http/https, API shape from the pinned
  * ps5-payload-dev SDK http2_get sample); bytes stream to a file
@@ -8,6 +8,7 @@
  * its mock interface (absent): native_store_usable=false until a
  * real daemon exists on 14.40. No credential patching. */
 #include "store_backend.h"
+#define SB_PORT 8847 /* moved from 8846: hung old instance holds it, processes all named payload.elf */
 #include <arpa/inet.h>
 #include <errno.h>
 #include <signal.h>
@@ -184,7 +185,7 @@ int main(void) {
     int one = 1; setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
     struct sockaddr_in a = {0};
     a.sin_len = sizeof a;
-    a.sin_family = AF_INET; a.sin_port = htons(8846);
+    a.sin_family = AF_INET; a.sin_port = htons(SB_PORT);
     a.sin_addr.s_addr = htonl(INADDR_ANY);
     int bound = -1;
     for (int i = 0; i < 5 && bound < 0; i++) {
@@ -193,11 +194,11 @@ int main(void) {
     }
     if (bound < 0 || listen(srv, 4) < 0) {
         char m[160]; snprintf(m, sizeof m,
-            "Mini PS5 Store backend: port 8846 unavailable errno=%d "
-            "(already running?)", errno);
+            "Mini PS5 Store backend: port %d unavailable errno=%d "
+            "(already running?)", SB_PORT, errno);
         stage(m); return 1;
     }
-    stage("Mini PS5 Store backend ready on port 8846 (daemon absent)");
+    stage("Mini PS5 Store backend ready on port 8847 (daemon absent)");
     for (;;) {
         int c = accept(srv, NULL, NULL); if (c < 0) continue;
         struct timeval tv = { 5, 0 }; /* idle/preconnect must not hang us */
