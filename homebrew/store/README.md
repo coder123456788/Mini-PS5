@@ -51,3 +51,10 @@ SvenGDK/LibProsperoPKG, GPL-3.0), then install the `.pkg` with PKG
 Manager. A native sandboxed store app is not possible on 14.40
 without etaHEN's app-jailbreak daemon; the deeplink tile plus the
 privileged payload backend is the working equivalent.
+
+Built 2026-12-28 with LibProsperoPKG: `IV9999-MPST00001_00-MINIPS5STORE0001-A0100-V0100.pkg`,
+1,062,030 bytes, SHA-256
+`ad1c92d25e900e86266e8c819bdddc6b6ea7af6136b060fdc7e7fd6115512b39`
+(3 files in image: `eboot.bin`, `sce_sys/param.json`, `sce_sys/icon0.png`;
+not console-verified yet). The `.pkg` itself is not committed (binary);
+install it via PKG Manager, keep the store payload running/autoloaded.
