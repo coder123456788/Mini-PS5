@@ -32,9 +32,10 @@ manifest in `/data/pkgmgr` was parsed at startup).
 Built 2026-12-28 with the ps5-payload-dev SDK (prospero-clang),
 libmicrohttpd 1.0.1 built per `build_deps.sh`, libsmb2 submodule
 at `68f1136`, frontend built with `make frontend-build`
-(UI source unchanged). Binary image assets (icons, mock covers)
-are not mirrored in this repository; fetch them from upstream at
-the pinned commit to rebuild. Result: `pkg-manager-mini.elf`,
+(UI source unchanged). Binary image assets (icons, mock covers) and the vendored
+public-domain `src/sqlite3.c` amalgamation (9 MB, exceeds the
+push limit) are not mirrored in this repository; fetch them
+from upstream at the pinned commit to rebuild. Result: `pkg-manager-mini.elf`,
 1,971,856 bytes, SHA-256
 `240db8524a5b02a18c4b7066dea8e08a47aa021d4669300d1b4005416fb70679`.
 Not yet console-verified.
