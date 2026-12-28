@@ -36,8 +36,15 @@ make test
 PS5_PAYLOAD_SDK=/path/to/sdk make payload
 ```
 
-Not console-verified yet: SceHttp2 download, file write and both
-dispatches need a retail 14.40 run.
+Console-verified 2026-12-28 (retail Slim 14.40, build
+`24ffa25`): payload launched, bound port 8847, and
+`GET /api/v2/status` returned `catalog_items: 3`, `queued: 0`,
+`daemon_ready: false`, `native_store_usable: false`, items
+Mini PS5 Diagnostics v0.1.0 / PKG Manager (Mini PS5 fork)
+v1.5.1-mini1 / Mini PS5 Store v0.2.0 all `available`.
+`pkgmgr.elf` was seen running in Active Processes at the same
+time. Not yet console-verified: SceHttp2 download, file write
+and both install dispatches.
 
 Console test 2026-12-28: port 8846 unavailable, no stage info.
 Hardened: catalog/queue/buffers static (were ~60KB on the payload
