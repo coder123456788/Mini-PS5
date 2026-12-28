@@ -6,7 +6,7 @@ See `docs/ps5/PKG-STORE-14.40.md` for the component map.
 - `store_backend.{c,h}` — portable C11 core: catalog parse,
   download queue with retry (max 3 attempts), streaming SHA-256
   verification against the catalog checksum, install dispatch,
-  mock privileged-daemon interface, health report, status JSON.
+  mock + detect-only probe (IPC 9028) privileged-daemon interface, health report, status JSON.
   No privileged operations.
 - Queue runner `sb_run_job`: download (injected transport) ->
   verify SHA-256 -> dispatch. `.pkg` items go to the PKG Manager

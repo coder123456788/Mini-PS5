@@ -147,6 +147,15 @@ static void test_runner(void) {
                    "pkg_manager_rejected"));
 }
 
+int fake_port_result, fake_path_result, fake_port_seen;
+int fake_port_open(void *ctx, int port) {
+    (void)ctx; fake_port_seen = port; return fake_port_result;
+}
+int fake_path_exists(void *ctx, const char *path) {
+    (void)ctx;
+    return fake_path_result && path
+        && !strcmp(path, "/download0/etahen_jailbreak");
+}
 int main(void) {
     sb_catalog cat; assert(sb_catalog_parse(&cat, JSON) == 2);
     assert(sb_catalog_find(&cat, "mini-ps5-store"));
@@ -184,6 +193,32 @@ int main(void) {
     assert(h.daemon_ready && h.native_store_usable);
     mock.state = SB_DAEMON_ERROR;
     assert(d.request_access(d.ctx, "NPXS39041") == SB_ERR_PRIVILEGED_UNAVAILABLE);
+    /* Detect-only daemon probe: fake port/path callbacks. */
+    {
+        extern int fake_port_open(void *, int);
+        extern int fake_path_exists(void *, const char *);
+        extern int fake_port_result, fake_path_result, fake_port_seen;
+        sb_daemon_probe probe = { fake_port_open, fake_path_exists,
+                                  NULL, -1, -1 };
+        sb_daemon_iface pd = sb_probe_daemon_iface(&probe);
+        fake_port_result = 0; fake_path_result = 0;
+        assert(pd.state(pd.ctx) == SB_DAEMON_ABSENT);
+        assert(fake_port_seen == 9028 && probe.last_port_open == 0);
+        fake_port_result = 1;
+        assert(pd.state(pd.ctx) == SB_DAEMON_READY);
+        assert(probe.last_port_open == 1);
+        /* Detect-only: even when ready, never requests access. */
+        assert(pd.request_access(pd.ctx, "NPXS39041")
+               == SB_ERR_PRIVILEGED_UNAVAILABLE);
+        assert(pd.request_access(pd.ctx, "") == SB_ERR_ARG);
+        fake_port_result = -1;
+        assert(pd.state(pd.ctx) == SB_DAEMON_ERROR);
+        sb_health_report(&cat, &q, &pd, &h);
+        assert(!h.daemon_ready && !h.native_store_usable);
+        fake_port_result = 1;
+        sb_health_report(&cat, &q, &pd, &h);
+        assert(h.daemon_ready && h.native_store_usable);
+    }
     char buf[2048];
     int n = sb_render_status_json(&cat, &q, &d, buf, sizeof buf);
     assert(n > 0 && strstr(buf, "\"native_store_usable\":false"));

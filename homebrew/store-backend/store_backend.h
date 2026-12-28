@@ -104,6 +104,26 @@ typedef struct {
 typedef struct { sb_daemon_state state; } sb_mock_daemon;
 sb_daemon_iface sb_mock_daemon_iface(sb_mock_daemon *mock);
 
+/* Detect-only probe for a real app-jailbreak daemon (etaHEN /
+ * nexHEN / Lapy / Sonic Loader family). Documented interfaces:
+ * HijackerCommand IPC listener on 127.0.0.1:9028 and the
+ * /download0/etahen_jailbreak file-drop watcher. The probe only
+ * checks whether the IPC port accepts a connection (connect +
+ * close, no command bytes sent) or the drop path exists; it
+ * never requests unsandboxing and request_access always returns
+ * SB_ERR_PRIVILEGED_UNAVAILABLE. Callbacks are injected: payload
+ * supplies real socket/stat, tests supply fakes. */
+#define SB_DAEMON_IPC_PORT 9028
+#define SB_DAEMON_DROP_PATH "/download0/etahen_jailbreak"
+typedef struct {
+    int (*port_open)(void *ctx, int port);   /* 1 open, 0 closed, <0 error */
+    int (*path_exists)(void *ctx, const char *path);
+    void *ctx;
+    int last_port_open;                      /* -1 unknown, 0/1 result */
+    int last_drop_exists;
+} sb_daemon_probe;
+sb_daemon_iface sb_probe_daemon_iface(sb_daemon_probe *probe);
+
 typedef struct { int catalog_items; int queued; int daemon_ready;
                  int native_store_usable; } sb_health;
 void sb_health_report(const sb_catalog *cat, const sb_queue *q,

@@ -4,9 +4,10 @@
  * ps5-payload-dev SDK http2_get sample); bytes stream to a file
  * under /data/mini-ps5-store/ while the core verifies SHA-256,
  * then install dispatch goes to PKG Manager fork :8844 (.pkg) or
- * Payload Manager :8084 (.elf launch). Privileged daemon is only
- * its mock interface (absent): native_store_usable=false until a
- * real daemon exists on 14.40. No credential patching. */
+ * Payload Manager :8084 (.elf launch). Daemon handling is a
+ * detect-only probe of the documented app-jailbreak IPC port
+ * 9028 (etaHEN/nexHEN family): connect+close, no command sent,
+ * never requests unsandboxing. No credential patching. */
 #include "store_backend.h"
 #define SB_PORT 8847 /* moved from 8846: hung old instance holds it, processes all named payload.elf */
 #include <arpa/inet.h>
@@ -198,6 +199,25 @@ static int safe_filename(const char *f) {
     return 1;
 }
 int sceNetCtlInit(void);
+/* Detect-only daemon probe callbacks (see store_backend.h). */
+static int probe_port_open(void *ctx, int port) {
+    (void)ctx;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
+    struct timeval tv = { 1, 0 };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+    struct sockaddr_in a = {0};
+    a.sin_len = sizeof a; a.sin_family = AF_INET;
+    a.sin_port = htons((unsigned short)port);
+    a.sin_addr.s_addr = htonl(0x7f000001); /* 127.0.0.1 */
+    int rc = connect(fd, (struct sockaddr *)&a, sizeof a);
+    close(fd); /* no bytes sent: presence check only */
+    return rc == 0 ? 1 : 0;
+}
+static int probe_path_exists(void *ctx, const char *path) {
+    (void)ctx; struct stat st; return stat(path, &st) == 0;
+}
 int main(void) {
     /* Static, not stack: catalog+queue+buffers are ~60KB, which can
      * overflow a payload main-thread stack before bind. */
@@ -206,8 +226,9 @@ int main(void) {
     stage("Mini PS5 Store backend: starting");
     sb_catalog_parse(&cat, CATALOG_JSON);
     memset(&q, 0, sizeof q);
-    sb_mock_daemon mock = { SB_DAEMON_ABSENT };
-    sb_daemon_iface daemon = sb_mock_daemon_iface(&mock);
+    static sb_daemon_probe probe = { probe_port_open,
+                                     probe_path_exists, NULL, -1, -1 };
+    sb_daemon_iface daemon = sb_probe_daemon_iface(&probe);
     sb_transport tx = { tx_download, tx_post, NULL };
     sceNetCtlInit(); /* best effort, as PKG Manager fork does */
     int srv = socket(AF_INET, SOCK_STREAM, 0);
@@ -232,7 +253,9 @@ int main(void) {
             "(already running?)", SB_PORT, errno);
         stage(m); return 1;
     }
-    stage("Mini PS5 Store backend ready on port 8847 (daemon absent)");
+    stage(daemon.state(daemon.ctx) == SB_DAEMON_READY
+          ? "Mini PS5 Store backend ready on port 8847 (daemon IPC 9028 detected)"
+          : "Mini PS5 Store backend ready on port 8847 (no daemon on 9028)");
     for (;;) {
         int c = accept(srv, NULL, NULL); if (c < 0) continue;
         struct timeval tv = { 5, 0 }; /* idle/preconnect must not hang us */

@@ -152,6 +152,27 @@ sb_daemon_iface sb_mock_daemon_iface(sb_mock_daemon *mock) {
     sb_daemon_iface i = { mock_state, mock_request, mock };
     return i;
 }
+static sb_daemon_state probe_state(void *ctx) {
+    sb_daemon_probe *p = ctx;
+    if (!p || !p->port_open) return SB_DAEMON_ERROR;
+    int open = p->port_open(p->ctx, SB_DAEMON_IPC_PORT);
+    p->last_port_open = open > 0 ? 1 : 0;
+    p->last_drop_exists = p->path_exists
+        ? (p->path_exists(p->ctx, SB_DAEMON_DROP_PATH) > 0) : 0;
+    if (open > 0) return SB_DAEMON_READY;
+    return open == 0 ? SB_DAEMON_ABSENT : SB_DAEMON_ERROR;
+}
+static sb_status probe_request(void *ctx, const char *title_id) {
+    (void)ctx;
+    if (!title_id || !*title_id) return SB_ERR_ARG;
+    /* Detect-only: the Store app itself asks the daemon; this
+     * backend never requests unsandboxing for any title. */
+    return SB_ERR_PRIVILEGED_UNAVAILABLE;
+}
+sb_daemon_iface sb_probe_daemon_iface(sb_daemon_probe *probe) {
+    sb_daemon_iface i = { probe_state, probe_request, probe };
+    return i;
+}
 void sb_health_report(const sb_catalog *cat, const sb_queue *q,
                       const sb_daemon_iface *daemon, sb_health *out) {
     memset(out, 0, sizeof *out);
