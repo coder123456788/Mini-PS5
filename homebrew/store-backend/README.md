@@ -38,3 +38,14 @@ PS5_PAYLOAD_SDK=/path/to/sdk make payload
 
 Not console-verified yet: SceHttp2 download, file write and both
 dispatches need a retail 14.40 run.
+
+Console test 2026-12-28: port 8846 unavailable, no stage info.
+Hardened: catalog/queue/buffers static (were ~60KB on the payload
+main stack), SIGPIPE ignored, 5s client recv/send timeouts,
+`sceNetCtlInit` best-effort, `sin_len` set, bind retried 5x, and
+every startup stage notifies + appends to
+`/data/mini-ps5-store/backend.log` with errno. Rebuilt ELF
+114,072 bytes, SHA-256
+`bfeac8f36b995a4a270b35f7775459cfcc5e262085d5c1b9eaccc5d4c0150414`;
+retest pending: expect "starting" then "ready on port 8846"
+notifications, or a stage failure with errno.

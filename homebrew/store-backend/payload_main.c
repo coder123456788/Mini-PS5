@@ -9,6 +9,8 @@
  * real daemon exists on 14.40. No credential patching. */
 #include "store_backend.h"
 #include <arpa/inet.h>
+#include <errno.h>
+#include <signal.h>
 #include <netinet/in.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,13 +18,23 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <unistd.h>
 extern void sceKernelSendNotificationRequest(int, void *, size_t, int);
 static void notify(const char *m) {
-    struct { char pad[45]; char msg[3075]; } r;
+    static struct { char pad[45]; char msg[3075]; } r;
     memset(&r, 0, sizeof r); snprintf(r.msg, sizeof r.msg, "%s", m);
     sceKernelSendNotificationRequest(0, &r, sizeof r, 0);
 }
+/* Stage log: /data/mini-ps5-store/backend.log (append). Console
+ * test 2026-12-28: port 8846 unavailable, no stage info, so every
+ * startup stage now notifies + logs with errno. */
+static void blog(const char *stage) {
+    mkdir("/data/mini-ps5-store", 0755);
+    FILE *f = fopen("/data/mini-ps5-store/backend.log", "a");
+    if (f) { fprintf(f, "%s errno=%d\n", stage, errno); fclose(f); }
+}
+static void stage(const char *m) { blog(m); notify(m); }
 /* SceHttp2 (SDK sample http2_get declarations). */
 int sceNetInit(void);
 int sceNetPoolCreate(const char *, int, int);
@@ -82,7 +94,8 @@ static sb_status tx_post(void *ctx, const sb_request *req, const char *body,
     int s = socket(AF_INET, SOCK_STREAM, 0);
     if (s < 0) return SB_ERR_TRANSPORT;
     struct sockaddr_in a; memset(&a, 0, sizeof a);
-    a.sin_family = AF_INET; a.sin_port = htons((unsigned short)req->port);
+    a.sin_len = sizeof a; a.sin_family = AF_INET;
+    a.sin_port = htons((unsigned short)req->port);
     a.sin_addr.s_addr = htonl(0x7f000001);
     if (connect(s, (struct sockaddr *)&a, sizeof a) < 0) {
         close(s); return SB_ERR_TRANSPORT;
@@ -149,24 +162,49 @@ static int safe_filename(const char *f) {
               *p == '.')) return 0;
     return 1;
 }
+int sceNetCtlInit(void);
 int main(void) {
-    sb_catalog cat; sb_catalog_parse(&cat, CATALOG_JSON);
-    sb_queue q; memset(&q, 0, sizeof q);
+    /* Static, not stack: catalog+queue+buffers are ~60KB, which can
+     * overflow a payload main-thread stack before bind. */
+    static sb_catalog cat; static sb_queue q;
+    signal(SIGPIPE, SIG_IGN); /* browser disconnect must not kill us */
+    stage("Mini PS5 Store backend: starting");
+    sb_catalog_parse(&cat, CATALOG_JSON);
+    memset(&q, 0, sizeof q);
     sb_mock_daemon mock = { SB_DAEMON_ABSENT };
     sb_daemon_iface daemon = sb_mock_daemon_iface(&mock);
     sb_transport tx = { tx_download, tx_post, NULL };
+    sceNetCtlInit(); /* best effort, as PKG Manager fork does */
     int srv = socket(AF_INET, SOCK_STREAM, 0);
+    if (srv < 0) {
+        char m[128]; snprintf(m, sizeof m,
+            "Mini PS5 Store backend: socket failed errno=%d", errno);
+        stage(m); return 1;
+    }
     int one = 1; setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
     struct sockaddr_in a = {0};
+    a.sin_len = sizeof a;
     a.sin_family = AF_INET; a.sin_port = htons(8846);
-    a.sin_addr.s_addr = INADDR_ANY;
-    if (srv < 0 || bind(srv, (struct sockaddr *)&a, sizeof a) || listen(srv, 4)) {
-        notify("Mini PS5 Store backend: port 8846 unavailable"); return 1;
+    a.sin_addr.s_addr = htonl(INADDR_ANY);
+    int bound = -1;
+    for (int i = 0; i < 5 && bound < 0; i++) {
+        bound = bind(srv, (struct sockaddr *)&a, sizeof a);
+        if (bound < 0) sleep(1); /* previous instance may be exiting */
     }
-    notify("Mini PS5 Store backend ready on port 8846 (daemon absent)");
+    if (bound < 0 || listen(srv, 4) < 0) {
+        char m[160]; snprintf(m, sizeof m,
+            "Mini PS5 Store backend: port 8846 unavailable errno=%d "
+            "(already running?)", errno);
+        stage(m); return 1;
+    }
+    stage("Mini PS5 Store backend ready on port 8846 (daemon absent)");
     for (;;) {
         int c = accept(srv, NULL, NULL); if (c < 0) continue;
-        char req[2048] = {0}; recv(c, req, sizeof req - 1, 0);
+        struct timeval tv = { 5, 0 }; /* idle/preconnect must not hang us */
+        setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+        setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+        static char req[2048]; memset(req, 0, sizeof req);
+        if (recv(c, req, sizeof req - 1, 0) <= 0) { close(c); continue; }
         char method[8] = {0}, path[512] = {0};
         sscanf(req, "%7s %511s", method, path);
         char id[128] = {0};
@@ -177,7 +215,7 @@ int main(void) {
             if (p) snprintf(id, sizeof id, "%s", p + 3);
             char *amp = strchr(id, '&'); if (amp) *amp = 0;
         }
-        char body[8192]; int n = -1; int code = 200;
+        static char body[8192]; int n = -1; int code = 200;
         if (!strcmp(method, "GET") && !strcmp(path, "/api/v2/status")) {
             n = sb_render_status_json(&cat, &q, &daemon, body, sizeof body);
         } else if (!strcmp(method, "POST") && valid_id(id) &&
@@ -215,7 +253,7 @@ int main(void) {
                 j ? j->error : "not_found");
             if (st != SB_OK) code = 502;
         }
-        char out[8704];
+        static char out[8704];
         int m = n >= 0
             ? snprintf(out, sizeof out,
                 "HTTP/1.1 %d %s\r\nContent-Type: application/json\r\n"
