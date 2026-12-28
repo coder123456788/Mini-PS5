@@ -16,10 +16,11 @@
 #define SB_SHA_LEN 65
 
 typedef enum { SB_OK=0, SB_ERR_ARG, SB_ERR_FULL, SB_ERR_NOT_FOUND,
-               SB_ERR_STATE, SB_ERR_PRIVILEGED_UNAVAILABLE } sb_status;
+               SB_ERR_STATE, SB_ERR_PRIVILEGED_UNAVAILABLE, SB_ERR_TRANSPORT,
+               SB_ERR_HTTP, SB_ERR_CHECKSUM } sb_status;
 
 typedef struct { char id[SB_ID_LEN]; char name[SB_NAME_LEN];
-                 char version[32]; char url[SB_URL_LEN];
+                 char version[32]; char url[SB_URL_LEN]; char filename[96];
                  char sha256[SB_SHA_LEN]; } sb_item;
 typedef struct { sb_item items[SB_MAX_ITEMS]; size_t count; } sb_catalog;
 
@@ -29,12 +30,16 @@ const sb_item *sb_catalog_find(const sb_catalog *cat, const char *id);
 typedef enum { SB_Q_QUEUED, SB_Q_DOWNLOADING, SB_Q_VERIFYING,
                SB_Q_INSTALLING, SB_Q_DONE, SB_Q_FAILED } sb_qstate;
 typedef struct { char id[SB_ID_LEN]; sb_qstate state; int progress;
+                 int attempts; unsigned long long bytes;
                  char error[96]; } sb_job;
 typedef struct { sb_job jobs[SB_MAX_QUEUE]; size_t count; } sb_queue;
 
 sb_status sb_queue_add(sb_queue *q, const sb_catalog *cat, const char *id);
 sb_status sb_queue_advance(sb_queue *q, const char *id, sb_qstate to,
                            int progress, const char *error);
+/* FAILED -> QUEUED for another run, capped at SB_MAX_ATTEMPTS runs. */
+#define SB_MAX_ATTEMPTS 3
+sb_status sb_queue_retry(sb_queue *q, const char *id);
 const sb_job *sb_queue_find(const sb_queue *q, const char *id);
 
 /* Install dispatch via documented local APIs (Payload Manager
@@ -43,7 +48,44 @@ const sb_job *sb_queue_find(const sb_queue *q, const char *id);
 typedef struct { char method[8]; char host[32]; int port;
                  char path[SB_URL_LEN]; } sb_request;
 sb_status sb_build_launch_request(const char *id, sb_request *out);
-sb_status sb_build_pkg_install_request(const char *pkg_url, sb_request *out);
+/* PKG Manager fork API (verified in fork source): POST /api/install
+ * with JSON body {"path":"<local .pkg path>"} on 127.0.0.1:8844.
+ * It takes a local path, not a URL, so the queue downloads first. */
+sb_status sb_build_pkg_install_request(const char *local_pkg_path,
+                                       sb_request *out);
+int sb_build_pkg_install_body(const char *local_pkg_path,
+                              char *buf, size_t cap);
+
+/* SHA-256 (portable, no privilege): streaming + hex helpers. */
+typedef struct { unsigned int h[8]; unsigned long long len;
+                 unsigned char buf[64]; size_t buflen; } sb_sha256;
+void sb_sha256_init(sb_sha256 *c);
+void sb_sha256_update(sb_sha256 *c, const unsigned char *data, size_t len);
+void sb_sha256_final_hex(sb_sha256 *c, char out[SB_SHA_LEN]);
+int sb_sha256_hex_of(const unsigned char *data, size_t len,
+                     char out[SB_SHA_LEN]);
+
+/* Injected transport: real socket HTTP in the payload, mock in tests.
+ * download streams body bytes to sink; post sends body (may be "")
+ * and captures a bounded response. Both report the HTTP status. */
+typedef int (*sb_sink)(void *ctx, const unsigned char *data, size_t len);
+typedef struct {
+    sb_status (*download)(void *ctx, const char *url, sb_sink sink,
+                          void *sink_ctx, long *http_status);
+    sb_status (*post)(void *ctx, const sb_request *req, const char *body,
+                      char *resp, size_t resp_cap, long *http_status);
+    void *ctx;
+} sb_transport;
+
+/* Drive one QUEUED job: download -> SHA-256 verify against catalog
+ * checksum -> install dispatch (.pkg: PKG Manager fork :8844 with
+ * local_path; .elf: Payload Manager :8084 launch by id). Bytes also
+ * go to the caller's sink (file on console, memory in tests).
+ * Any failure lands in SB_Q_FAILED with a stable error string and
+ * can be re-queued with sb_queue_retry. */
+sb_status sb_run_job(sb_queue *q, const sb_catalog *cat, const char *id,
+                     const sb_transport *transport, sb_sink sink,
+                     void *sink_ctx, const char *local_path);
 
 /* Privileged dependency interface. A real etaHEN-equivalent daemon
  * would implement this; here only a mock exists, so native Store
