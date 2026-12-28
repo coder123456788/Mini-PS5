@@ -459,3 +459,18 @@ pinned inputs). This is build reproducibility only — not PS5
 compatibility, not retail-console verification; verdict remains
 NO-GO for an exact-chain 14.40 claim until a documented retail
 14.40 test of this exact hash exists.
+
+## Owner retail observation (2026-12-28)
+
+First owner retail data point recorded in
+`docs/ps5/VERIFICATION-2026-12-28.md`: Payload Manager present on
+the target PS5 Slim, firmware confirmed still 14.40,
+`payload.elf`/`pldmgr.elf`/`elfldr.elf` shown running, and
+PKG-Manager v1.5.1 / BFpilot v0.5.2 / ps5-homeassistant v0.3.0
+shown with green checks. Exact chain/source/version/hash,
+crash/retry history, success rate and FPKG launch/install result
+are unreported; whether `payload.elf` is kstuff and whether an
+FPKG/homebrew launched were answered with a single combined
+"Yes" and are not individually proven. This does not establish
+that hash `e455ad24…c0a` was tested. Verdict NO-GO unchanged; no
+hypervisor/Linux progress.
