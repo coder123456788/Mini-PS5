@@ -121,3 +121,19 @@ transport now surfaces stage + sce code in the job error
 `backend.log`, tolerates already-initialised net, and enables
 auto-redirect. Retest Diagnostics first (its URL is live),
 then Store/PKG Manager after upload.
+
+## ProsperoStore console result 2026-12-28
+
+The owner got the real native ProsperoStore (`PPSA99000`)
+working on the retail Slim 14.40 the same evening: tile
+appeared only after ShadowMountPlus was updated (1.7beta13+
+line) and actually launched — before that, correct folder
+placement/permissions produced no tile and port 10101 was
+unreachable, i.e. ShadowMountPlus was downloaded but not
+running (or too old). The store then installed the Among Us
+wrapper `PPSA75866`, which launched after its game file was
+placed in the app's `game` folder; owner judged it not
+worth it. Full record: `VERIFICATION-2026-12-28.md`
+addendum. This does not change this backend's state:
+download transport still fails, nexHEN/LightningMods Store
+still untested on this unit.

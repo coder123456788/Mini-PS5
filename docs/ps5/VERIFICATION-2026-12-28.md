@@ -107,3 +107,44 @@ repository delivery route only. It is not evidence for the
 reproducible kstuff hash `e455ad24…c0a`, not hypervisor access,
 and not Linux progress. The NO-GO verdict for that kstuff hash is
 unchanged.
+
+## Addendum — ProsperoStore, later 2026-12-28
+
+Owner-confirmed later the same evening (approximately
+21:54-22:07 Europe/Bucharest) on the same retail PS5 Slim on
+firmware 14.40:
+
+- ProsperoStore (`PPSA99000`, darkxex) folder was already in
+  place under `/data/homebrew/` with correct structure
+  (`eboot.bin` at the top level) and `0777` permissions, but
+  no home-screen tile appeared and the ShadowMountPlus web UI
+  on port 10101 was unreachable.
+- After updating/launching ShadowMountPlus (1.7beta13+ line,
+  which declares firmware 14.00-14.42 support; exact build
+  used not recorded), the ProsperoStore tile appeared and
+  the native store opened. This is the real native store
+  route the owner asked for, distinct from this project's
+  own store page/tile and from the LightningMods Store app
+  (`NPXS39041`), which remains untested with nexHEN.
+- Through ProsperoStore the owner installed the Among Us
+  Android-wrapper title `PPSA75866`. First launch failed
+  with the wrapper's own "No game file" notification (the
+  wrapper ships without game data). After the owner placed
+  the game file in the app's `game` folder, the title
+  launched on the console. Owner verdict: it works, but
+  "not worth it".
+- A kernel panic occurred earlier in the evening while
+  loading a PS4 package; the console recovered. Cause not
+  established; not attributed to any specific payload.
+- Owner note: GTA 6 acquisition is delayed by roughly one
+  month. Firmware posture unchanged regardless: preserve
+  14.40, never update for a game.
+
+Scope limits: this verifies ShadowMountPlus registration
+and ProsperoStore install/launch of one wrapper title on
+this unit/firmware, owner-confirmed. It does not verify
+nexHEN, the LightningMods Store, this project's backend
+download/install dispatch (still failing, see
+`PKG-STORE-14.40.md`), the reproducible kstuff hash
+`e455ad24…c0a`, hypervisor access, or Linux progress.
+NO-GO verdict for that kstuff hash is unchanged.
