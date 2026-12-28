@@ -1,9 +1,10 @@
 # Mini PS5 payload repository
 
 A custom payload repository (source) for itsPLK's PS5 Payload
-Manager, containing only original Mini PS5 payloads built from
-source in this repository. No third-party, exploit or kernel
-payloads are distributed here.
+Manager, containing Mini PS5 payloads built from source in this
+repository, plus one clearly-labelled GPL-3.0 fork (PKG
+Manager, source included). No exploit or kernel payloads are
+distributed here.
 
 Format follows `CUSTOM_REPOSITORIES.md` in
 [itsPLK/ps5-payload-manager](https://github.com/itsPLK/ps5-payload-manager)
@@ -34,6 +35,7 @@ In Payload Manager on the PS5:
 | Payload | Version | Size | SHA-256 |
 | --- | --- | --- | --- |
 | Mini PS5 Diagnostics (`mini-ps5-payload.elf`) | v0.1.0 | 111,864 bytes | `e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54` |
+| PKG Manager (Mini PS5 fork) (`pkg-manager-mini.elf`) | v1.5.1-mini1 | 1,971,856 bytes | `240db8524a5b02a18c4b7066dea8e08a47aa021d4669300d1b4005416fb70679` |
 
 The diagnostics payload is read-only: it queries the hardware
 model name and CPU temperature and shows them in a system
@@ -63,3 +65,14 @@ python3 payload-repo/validate.py
 Checks the catalog JSON structure, required fields, checksum
 format, and — when `mini-ps5-payload.elf` sits beside the catalog
 locally — that its SHA-256 matches the catalog checksum.
+
+The PKG Manager fork keeps the upstream UI unchanged and only
+hardens startup (stage notifications and boot log, shortcut/scan
+in the background after the web UI is up, bounded old-instance
+kill, corrupt cache treated as empty) after the upstream build
+would not stay running on firmware 14.40. Fork source and
+GPL-3.0 licence are in
+[`pkg-manager-fork/`](pkg-manager-fork/FORK.md). It is **not yet
+console-verified**; its ELF must be uploaded to
+`payload-repo/pkg-manager-mini.elf` before the catalog download
+works, and its SHA-256 verified against the table above.
