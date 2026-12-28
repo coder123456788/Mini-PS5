@@ -15,7 +15,7 @@ because etaHEN has no 14.40 build.
 | Download queue (states, progress, dedupe, retry x3) | no | **Built + tested** (mock transport) |
 | Download transport + SHA-256 verify | no | **Built**: SceHttp2 streaming download, checksum gate before dispatch; host-tested, not console-verified |
 | Install dispatch (Payload Manager :8084, PKG Manager fork :8844) | no (documented local APIs) | **Built + wired**: queue downloads, verifies, then dispatches; fork API is `POST /api/install {"path": local}` (verified in fork source), Payload Manager launch by id (first install still via GET tab) |
-| Backend HTTP API (port 8847; moved from 8846, hung old instance holds it) | no | **Console-verified** (status endpoint, 2026-12-28): `GET /api/v2/status` on retail Slim 14.40; `POST /api/v2/install?id=` / `retry` not yet exercised on console |
+| Backend HTTP API (port 8847; moved from 8846, hung old instance holds it) | no | **Console-verified** (status endpoint, 2026-12-28): `GET /api/v2/status` on retail Slim 14.40; `GET /` phone install test page added (buttons POST install; test harness, not native Store UI); `POST /api/v2/install?id=` / `retry` not yet exercised on console |
 | Health/diagnostics | no | **Built + tested** |
 | Privileged daemon interface (mock) | interface only | **Built + tested**: absent/ready/error |
 | etaHEN-equivalent app-jailbreak daemon | **yes — kernel credential patching** | **Unavailable**: not implemented here; etaHEN/Lapy have no 14.40 build |

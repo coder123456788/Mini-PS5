@@ -185,6 +185,15 @@ int main(void) {
     assert(n > 0 && strstr(buf, "\"native_store_usable\":false"));
     assert(strstr(buf, "\"state\":\"done\""));
     assert(sb_render_status_json(&cat, &q, &d, buf, 16) == -1);
+    static char page[8192];
+    n = sb_render_index_html(&cat, &q, &d, page, sizeof page);
+    assert(n > 0 && strstr(page, "name=viewport"));
+    assert(strstr(page, "install('mini-ps5-store',this)"));
+    assert(strstr(page, "fetch('/api/v2/install?id='"));
+    assert(strstr(page, "method:'POST'"));
+    assert(strstr(page, "Native Store usable: <b>no</b>"));
+    assert(strstr(page, "not the native Store interface"));
+    assert(sb_render_index_html(&cat, &q, &d, page, 64) == -1);
     test_runner();
     puts("store_backend: all tests passed");
     return 0;

@@ -20,6 +20,9 @@ See `docs/ps5/PKG-STORE-14.40.md` for the component map.
   (`download_http_404`, `checksum_mismatch`,
   `pkg_manager_unreachable`, ...) and can be re-queued.
 - `payload_main.c` — PS5 payload on port 8847 (moved from 8846, see below):
+  `GET /` phone install test page (big Install buttons POSTing
+  `/api/v2/install?id=<id>`; test harness only, not the native
+  Store interface, page states daemon/native health honestly),
   `GET /api/v2/status`, `POST /api/v2/install?id=<id>`,
   `POST /api/v2/retry?id=<id>` (synchronous). Downloads use
   SceHttp2 (http/https; API shape from the pinned SDK

@@ -197,6 +197,83 @@ int sb_render_status_json(const sb_catalog *cat, const sb_queue *q,
     return (int)(off + (size_t)n);
 }
 
+
+/* --- Phone install test page --- */
+static int sb_append(char *buf, size_t cap, size_t *off, const char *s) {
+    size_t len = strlen(s);
+    if (*off + len >= cap) return -1;
+    memcpy(buf + *off, s, len); *off += len; buf[*off] = 0;
+    return 0;
+}
+static int sb_append_esc(char *buf, size_t cap, size_t *off, const char *s) {
+    for (; *s; s++) {
+        const char *e = *s == '&' ? "&amp;" : *s == '<' ? "&lt;" :
+                        *s == '>' ? "&gt;" : *s == '"' ? "&quot;" : NULL;
+        if (e) { if (sb_append(buf, cap, off, e)) return -1; }
+        else {
+            if (*off + 1 >= cap) return -1;
+            buf[(*off)++] = *s; buf[*off] = 0;
+        }
+    }
+    return 0;
+}
+int sb_render_index_html(const sb_catalog *cat, const sb_queue *q,
+                         const sb_daemon_iface *daemon,
+                         char *buf, size_t cap) {
+    if (!buf || cap < 2) return -1;
+    buf[0] = 0; size_t off = 0;
+    sb_health h; sb_health_report(cat, q, daemon, &h);
+    char tmp[512];
+    if (sb_append(buf, cap, &off,
+        "<!doctype html><html><head><meta charset=utf-8>"
+        "<meta name=viewport content='width=device-width,initial-scale=1'>"
+        "<title>Mini PS5 Store backend</title><style>"
+        "body{font-family:sans-serif;background:#111;color:#eee;margin:16px}"
+        ".card{background:#222;border-radius:12px;padding:16px;margin:12px 0}"
+        "button{width:100%;padding:18px;font-size:20px;border:0;"
+        "border-radius:10px;background:#0070d1;color:#fff}"
+        "button:disabled{background:#555}.st{color:#9cf;word-break:break-all}"
+        "</style></head><body><h1>Mini PS5 Store backend</h1>"))
+        return -1;
+    snprintf(tmp, sizeof tmp,
+        "<p>Install test page. Native Store usable: <b>%s</b> "
+        "(daemon %s). This page is not the native Store interface.</p>",
+        h.native_store_usable ? "yes" : "no",
+        h.daemon_ready ? "ready" : "absent");
+    if (sb_append(buf, cap, &off, tmp)) return -1;
+    if (cat) for (size_t i = 0; i < cat->count; i++) {
+        const sb_item *it = &cat->items[i];
+        const sb_job *j = sb_queue_find(q, it->id);
+        if (sb_append(buf, cap, &off, "<div class=card><h2>") ||
+            sb_append_esc(buf, cap, &off, it->name) ||
+            sb_append(buf, cap, &off, "</h2><p>") ||
+            sb_append_esc(buf, cap, &off, it->version) ||
+            sb_append(buf, cap, &off, " &middot; "))
+            return -1;
+        snprintf(tmp, sizeof tmp, "%s</p>", j ? qname(j->state) : "available");
+        if (sb_append(buf, cap, &off, tmp) ||
+            sb_append(buf, cap, &off, "<button onclick=\"install('") ||
+            sb_append_esc(buf, cap, &off, it->id) ||
+            sb_append(buf, cap, &off,
+                "',this)\">Install</button>"
+                "<p class=st></p></div>"))
+            return -1;
+    }
+    if (sb_append(buf, cap, &off,
+        "<p><a style='color:#9cf' href='/api/v2/status'>status JSON</a></p>"
+        "<script>async function install(id,btn){"
+        "btn.disabled=true;btn.textContent='Installing...';"
+        "let st=btn.nextElementSibling;"
+        "try{let r=await fetch('/api/v2/install?id='+"
+        "encodeURIComponent(id),{method:'POST'});"
+        "st.textContent=await r.text();}"
+        "catch(e){st.textContent=''+e;}"
+        "btn.disabled=false;btn.textContent='Install';}"
+        "</script></body></html>"))
+        return -1;
+    return (int)off;
+}
+
 /* --- SHA-256 (FIPS 180-4), portable implementation --- */
 static const unsigned int SB_K[64] = {
  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,

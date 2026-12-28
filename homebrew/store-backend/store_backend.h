@@ -107,4 +107,11 @@ void sb_health_report(const sb_catalog *cat, const sb_queue *q,
 int sb_render_status_json(const sb_catalog *cat, const sb_queue *q,
                           const sb_daemon_iface *daemon,
                           char *buf, size_t cap);
+/* Phone-friendly install test page (GET /): one big Install button
+ * per catalog item, POSTing /api/v2/install?id=<id>. This is a test
+ * harness for the backend, NOT the native Store interface; the page
+ * says so and shows daemon/native-store health honestly. */
+int sb_render_index_html(const sb_catalog *cat, const sb_queue *q,
+                         const sb_daemon_iface *daemon,
+                         char *buf, size_t cap);
 #endif

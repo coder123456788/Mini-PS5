@@ -216,8 +216,12 @@ int main(void) {
             if (p) snprintf(id, sizeof id, "%s", p + 3);
             char *amp = strchr(id, '&'); if (amp) *amp = 0;
         }
-        static char body[8192]; int n = -1; int code = 200;
-        if (!strcmp(method, "GET") && !strcmp(path, "/api/v2/status")) {
+        static char body[16384]; const char *ctype = "application/json"; int n = -1; int code = 200;
+        if (!strcmp(method, "GET") &&
+            (!strcmp(path, "/") || !strcmp(path, "/index.html"))) {
+            ctype = "text/html; charset=utf-8";
+            n = sb_render_index_html(&cat, &q, &daemon, body, sizeof body);
+        } else if (!strcmp(method, "GET") && !strcmp(path, "/api/v2/status")) {
             n = sb_render_status_json(&cat, &q, &daemon, body, sizeof body);
         } else if (!strcmp(method, "POST") && valid_id(id) &&
                    (!strcmp(path, "/api/v2/install") ||
@@ -254,12 +258,12 @@ int main(void) {
                 j ? j->error : "not_found");
             if (st != SB_OK) code = 502;
         }
-        static char out[8704];
+        static char out[17408];
         int m = n >= 0
             ? snprintf(out, sizeof out,
-                "HTTP/1.1 %d %s\r\nContent-Type: application/json\r\n"
+                "HTTP/1.1 %d %s\r\nContent-Type: %s\r\n"
                 "Content-Length: %d\r\nConnection: close\r\n\r\n%s",
-                code, code == 200 ? "OK" : "Bad Gateway", n, body)
+                code, code == 200 ? "OK" : "Bad Gateway", ctype, n, body)
             : snprintf(out, sizeof out,
                 "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n"
                 "Connection: close\r\n\r\n");
