@@ -1,0 +1,68 @@
+/* Mini PS5 Store backend core: portable C11, no privileged operations.
+ * Everything the native Store interface needs that can be built in
+ * userland: catalog model, download queue, install dispatch through
+ * documented local APIs, and a mockable interface for the one
+ * privileged dependency (etaHEN-style app-jailbreak daemon), which
+ * this code does NOT implement. */
+#ifndef STORE_BACKEND_H
+#define STORE_BACKEND_H
+#include <stddef.h>
+
+#define SB_MAX_ITEMS 64
+#define SB_MAX_QUEUE 32
+#define SB_ID_LEN 64
+#define SB_NAME_LEN 96
+#define SB_URL_LEN 256
+#define SB_SHA_LEN 65
+
+typedef enum { SB_OK=0, SB_ERR_ARG, SB_ERR_FULL, SB_ERR_NOT_FOUND,
+               SB_ERR_STATE, SB_ERR_PRIVILEGED_UNAVAILABLE } sb_status;
+
+typedef struct { char id[SB_ID_LEN]; char name[SB_NAME_LEN];
+                 char version[32]; char url[SB_URL_LEN];
+                 char sha256[SB_SHA_LEN]; } sb_item;
+typedef struct { sb_item items[SB_MAX_ITEMS]; size_t count; } sb_catalog;
+
+int sb_catalog_parse(sb_catalog *cat, const char *json);
+const sb_item *sb_catalog_find(const sb_catalog *cat, const char *id);
+
+typedef enum { SB_Q_QUEUED, SB_Q_DOWNLOADING, SB_Q_VERIFYING,
+               SB_Q_INSTALLING, SB_Q_DONE, SB_Q_FAILED } sb_qstate;
+typedef struct { char id[SB_ID_LEN]; sb_qstate state; int progress;
+                 char error[96]; } sb_job;
+typedef struct { sb_job jobs[SB_MAX_QUEUE]; size_t count; } sb_queue;
+
+sb_status sb_queue_add(sb_queue *q, const sb_catalog *cat, const char *id);
+sb_status sb_queue_advance(sb_queue *q, const char *id, sb_qstate to,
+                           int progress, const char *error);
+const sb_job *sb_queue_find(const sb_queue *q, const char *id);
+
+/* Install dispatch via documented local APIs (Payload Manager
+ * 127.0.0.1:8084, PKG Manager fork 127.0.0.1:8844). Core builds
+ * the request; transport is injected by callers. */
+typedef struct { char method[8]; char host[32]; int port;
+                 char path[SB_URL_LEN]; } sb_request;
+sb_status sb_build_launch_request(const char *id, sb_request *out);
+sb_status sb_build_pkg_install_request(const char *pkg_url, sb_request *out);
+
+/* Privileged dependency interface. A real etaHEN-equivalent daemon
+ * would implement this; here only a mock exists, so native Store
+ * integration can be developed/tested with it absent/present/failing. */
+typedef enum { SB_DAEMON_ABSENT, SB_DAEMON_READY, SB_DAEMON_ERROR } sb_daemon_state;
+typedef struct {
+    sb_daemon_state (*state)(void *ctx);
+    sb_status (*request_access)(void *ctx, const char *title_id);
+    void *ctx;
+} sb_daemon_iface;
+
+typedef struct { sb_daemon_state state; } sb_mock_daemon;
+sb_daemon_iface sb_mock_daemon_iface(sb_mock_daemon *mock);
+
+typedef struct { int catalog_items; int queued; int daemon_ready;
+                 int native_store_usable; } sb_health;
+void sb_health_report(const sb_catalog *cat, const sb_queue *q,
+                      const sb_daemon_iface *daemon, sb_health *out);
+int sb_render_status_json(const sb_catalog *cat, const sb_queue *q,
+                          const sb_daemon_iface *daemon,
+                          char *buf, size_t cap);
+#endif
