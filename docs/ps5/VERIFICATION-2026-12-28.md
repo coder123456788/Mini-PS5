@@ -48,6 +48,11 @@ No deployment procedure is documented here.
   artefact, hash `67baa701…2b4de`, launching/running on the
   owner's retail Slim on 14.40, per owner report plus the
   uploaded-file hash match.
+- At approximately 18:10 Europe/Bucharest a console notification
+  was shown reading "Debug: FPKG patch installed successfully."
+  That establishes the FPKG patch installed on the owner's Slim
+  14.40. It does not by itself establish that any FPKG game or
+  homebrew title was installed or launched.
 
 ## Ambiguous / not established
 
@@ -58,7 +63,9 @@ No deployment procedure is documented here.
   individually proven.
 - Entry chain source and version: unreported.
 - Crash/retry history and success rate: unreported.
-- FPKG install/launch result: unreported.
+- FPKG title install/launch result: unreported (the FPKG patch
+  itself is documented installed by the notification above; no
+  title install or launch is established).
 - No Mini-PS5-built artefact was involved in this observation;
   specifically, no evidence that hash `e455ad24…c0a` ran.
 

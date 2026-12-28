@@ -475,8 +475,12 @@ an exact match to the ReSo72 porter artefact recorded in
 `PORTER-PROVENANCE-14.40.md` (hash only; the ELF is not vendored,
 no licence). So the porter artefact is documented launching on
 the owner's retail Slim 14.40 per owner report plus hash match.
-Entry chain source/version, crash/retry history, success rate and
-FPKG launch/install result remain unreported. This does not
+A console notification at approximately 18:10 Europe/Bucharest
+("Debug: FPKG patch installed successfully.") establishes the
+FPKG patch installed on that console; it does not establish any
+FPKG title install or launch. Entry chain source/version,
+crash/retry history, success rate and FPKG title launch/install
+result remain unreported. This does not
 establish that Mini-PS5's reproducible hash `e455ad24…c0a` was
 tested. Verdict NO-GO for that hash unchanged; no
 hypervisor/Linux progress.
