@@ -436,7 +436,8 @@ ring integration (`homebrew/payload/`, static caller-owned
 storage, read-only behaviour unchanged), host tests pass,
 payload ELF 111,864 B sha256
 `e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54`
-identical across two SDK installs/paths. Not console-verified.
+identical across two SDK installs/paths. Console-verified
+2026-12-28 (see owner retail observation below).
 
 Actions run on cycle-3 commit `dcdb33d` (52104037985): main CI
 green; reproducible workflow failed with correct size 2,028,376 B
@@ -484,3 +485,15 @@ result remain unreported. This does not
 establish that Mini-PS5's reproducible hash `e455ad24…c0a` was
 tested. Verdict NO-GO for that hash unchanged; no
 hypervisor/Linux progress.
+
+Addendum (same evening, ~18:57 Europe/Bucharest): the owner added
+the Mini PS5 Payloads custom source (`payload-repo/payloads.json`)
+to Payload Manager and installed/launched Mini PS5 Diagnostics
+v0.1.0 from it on the retail Slim 14.40; notification read
+"Mini PS5 payload: CFI-2016 B01Y, CPU 68 C". This console-verifies
+the project's original read-only payload ELF (111,864 B, sha256
+`e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54`,
+hosted at `payload-repo/mini-ps5-payload.elf`, hash matching the
+catalog checksum) via the Payload Manager repository route. It
+does not verify the reproducible kstuff hash `e455ad24…c0a`, and
+is not hypervisor/Linux progress; NO-GO verdict unchanged.

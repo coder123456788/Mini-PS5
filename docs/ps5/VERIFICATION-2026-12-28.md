@@ -66,8 +66,9 @@ No deployment procedure is documented here.
 - FPKG title install/launch result: unreported (the FPKG patch
   itself is documented installed by the notification above; no
   title install or launch is established).
-- No Mini-PS5-built artefact was involved in this observation;
-  specifically, no evidence that hash `e455ad24…c0a` ran.
+- No evidence that Mini-PS5's reproducible kstuff hash
+  `e455ad24…c0a` ran; the Mini-PS5-built artefact verified later
+  that evening was the separate diagnostics payload (below).
 
 ## Verdict impact
 
@@ -79,3 +80,30 @@ unchanged: **NO-GO**, because there is still no documented retail
 14.40 test of the exact reproducible hash `e455ad24…c0a`, and
 hypervisor access / Linux boot remain missing (loader support
 only to 13.60).
+
+## Mini PS5 Diagnostics console verification (~18:57)
+
+Later the same evening, at approximately 18:57 Europe/Bucharest,
+the owner added the **Mini PS5 Payloads** custom source
+(`payload-repo/payloads.json` in this repository) to Payload
+Manager, installed **Mini PS5 Diagnostics v0.1.0** from it, and
+launched it on the same retail PS5 Slim on firmware 14.40. The
+console showed the notification:
+
+> Debug: Mini PS5 payload: CFI-2016 B01Y, CPU 68 C
+
+This console-verifies the project's original read-only diagnostics
+payload — 111,864 bytes, SHA-256
+`e36166248d23cc270e6639d8b581ea819ea829088823d60885742718f08fde54`
+— delivered through the Payload Manager custom-repository route,
+with the manager's catalog checksum matching the ELF hosted at
+`payload-repo/mini-ps5-payload.elf` in this repository (hash
+re-verified against the catalog on recording). The payload only
+queries the hardware model name and CPU temperature and shows a
+notification; it writes no files and changes no settings.
+
+Scope limits: this verifies our own userland payload and the
+repository delivery route only. It is not evidence for the
+reproducible kstuff hash `e455ad24…c0a`, not hypervisor access,
+and not Linux progress. The NO-GO verdict for that kstuff hash is
+unchanged.

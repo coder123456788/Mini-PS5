@@ -59,4 +59,6 @@ Documentation alone does not count as a cycle.
   Actions (run 52115538374): cross-machine reproducibility proven.
   Payload
   arena/diag integration shipped, host tests pass, payload ELF
-  hash `e3616624…de54` twice identical. Not console-verified.
+  hash `e3616624…de54` twice identical. Console-verified
+  2026-12-28 via the Payload Manager custom repository
+  (`payload-repo/`) on retail Slim 14.40.

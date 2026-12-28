@@ -40,8 +40,10 @@ model name and CPU temperature and shows them in a system
 notification. It writes no files and changes no settings. It is
 built from [`homebrew/payload/`](../homebrew/payload/README.md)
 with the pinned SDK and inputs recorded there; the hash above is
-the recorded, reproduced build result. It has **not** yet been
-console-verified.
+the recorded, reproduced build result. It is **console-verified**:
+on 2026-12-28 it was installed and launched from this repository
+via Payload Manager on a retail PS5 Slim on firmware 14.40, and
+showed the notification "Mini PS5 payload: CFI-2016 B01Y, CPU 68 C".
 
 ## Hosting note
 
