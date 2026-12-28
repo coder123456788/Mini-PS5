@@ -72,3 +72,18 @@ holds 8846 and Active Processes lists every payload as
 Default port therefore moved 8846 -> 8847; expect "starting"
 then "ready on port 8847", then GET
 `http://<PS5-IP>:8847/api/v2/status`.
+
+Download debug 2026-12-28 (live catalog check): only
+`mini-ps5-payload.elf` (Diagnostics) exists in
+`payload-repo/` on GitHub (200, 111,864 bytes);
+`pkg-manager-mini.elf` and `mini-ps5-store.elf` return
+**404** — their ELFs were never uploaded, so those installs
+cannot succeed until the owner uploads both files with exactly
+those names into `payload-repo/`. The console error was still
+`download_transport_error` rather than `download_http_404`, so
+the SceHttp2 stage also fails before/without a status; the
+transport now surfaces stage + sce code in the job error
+(`download_transport_error:send=0x...`), logs every stage to
+`backend.log`, tolerates already-initialised net, and enables
+auto-redirect. Retest Diagnostics first (its URL is live),
+then Store/PKG Manager after upload.

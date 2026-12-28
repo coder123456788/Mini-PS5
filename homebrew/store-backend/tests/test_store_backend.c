@@ -18,7 +18,9 @@ typedef struct {
     int downloads, posts;
 } mock_tx;
 static sb_status mock_download(void *ctx, const char *url, sb_sink sink,
-                               void *sink_ctx, long *status) {
+                               void *sink_ctx, long *status,
+                               char *detail, size_t detail_cap) {
+    if (detail && detail_cap) snprintf(detail, detail_cap, "send=0x1234");
     mock_tx *m = ctx; m->downloads++;
     snprintf(m->last_url, sizeof m->last_url, "%s", url);
     *status = m->dl_status;
@@ -113,6 +115,8 @@ static void test_runner(void) {
     m3.dl_status = 200; m3.dl_err = SB_ERR_TRANSPORT;
     assert(sb_run_job(&q3, &cat, "elf-one", &tx3, NULL, NULL,
                       "/data/x.elf") == SB_ERR_TRANSPORT);
+    assert(!strcmp(sb_queue_find(&q3, "elf-one")->error,
+                   "download_transport_error:send=0x1234"));
     assert(sb_queue_retry(&q3, "elf-one") == SB_OK);
     m3.dl_err = SB_OK; m3.post_err = SB_ERR_TRANSPORT;
     assert(sb_run_job(&q3, &cat, "elf-one", &tx3, NULL, NULL,

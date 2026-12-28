@@ -407,13 +407,21 @@ sb_status sb_run_job(sb_queue *q, const sb_catalog *cat, const char *id,
         return SB_ERR_STATE;
     run_ctx r; memset(&r, 0, sizeof r);
     sb_sha256_init(&r.sha); r.sink = sink; r.sink_ctx = sink_ctx;
-    long status = 0;
+    long status = 0; char detail[64] = {0};
     sb_status st = transport->download(transport->ctx, item->url,
-                                       run_sink, &r, &status);
+                                       run_sink, &r, &status,
+                                       detail, sizeof detail);
     j = job_mut(q, id); if (j) j->bytes = r.bytes;
     if (r.sink_failed) return fail(q, id, "sink_write_failed",
                                    SB_ERR_TRANSPORT);
-    if (st != SB_OK) return fail(q, id, "download_transport_error", st);
+    if (st != SB_OK) {
+        char e[96];
+        if (detail[0])
+            snprintf(e, sizeof e, "download_transport_error:%s", detail);
+        else
+            snprintf(e, sizeof e, "download_transport_error");
+        return fail(q, id, e, st);
+    }
     if (status != 200) {
         char e[96]; snprintf(e, sizeof e, "download_http_%ld", status);
         return fail(q, id, e, SB_ERR_HTTP);

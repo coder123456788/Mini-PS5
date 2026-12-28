@@ -70,8 +70,12 @@ int sb_sha256_hex_of(const unsigned char *data, size_t len,
  * and captures a bounded response. Both report the HTTP status. */
 typedef int (*sb_sink)(void *ctx, const unsigned char *data, size_t len);
 typedef struct {
+    /* detail (may be NULL): transport writes a short stage/code
+     * string on failure, e.g. "send=0x80431064", surfaced in the
+     * job error as download_transport_error:<detail>. */
     sb_status (*download)(void *ctx, const char *url, sb_sink sink,
-                          void *sink_ctx, long *http_status);
+                          void *sink_ctx, long *http_status,
+                          char *detail, size_t detail_cap);
     sb_status (*post)(void *ctx, const sb_request *req, const char *body,
                       char *resp, size_t resp_cap, long *http_status);
     void *ctx;

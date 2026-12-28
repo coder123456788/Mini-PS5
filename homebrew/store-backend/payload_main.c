@@ -51,37 +51,71 @@ int sceHttp2DeleteRequest(int);
 int sceHttp2SendRequest(int, const void *, size_t);
 int sceHttp2GetStatusCode(int, int *);
 int sceHttp2ReadData(int, void *, size_t);
+int sceHttp2SetAutoRedirect(int, int);
 
 static int g_net = -1, g_ssl = -1, g_http = -1;
-static int http2_ensure(void) {
+static void set_detail(char *d, size_t cap, const char *stage, int rc) {
+    if (d && cap) snprintf(d, cap, "%s=0x%08x", stage, (unsigned)rc);
+    char m[160];
+    snprintf(m, sizeof m, "Mini PS5 Store backend download %s=0x%08x errno=%d",
+             stage, (unsigned)rc, errno);
+    blog(m);
+}
+static int http2_ensure(char *detail, size_t detail_cap) {
     if (g_http >= 0) return 0;
-    if (sceNetInit()) return -1;
+    int rc = sceNetInit();
+    /* Already-initialised is not fatal: pool creation is the test. */
+    if (rc) set_detail(detail, detail_cap, "net_init", rc);
     g_net = sceNetPoolCreate("mini_ps5_store_backend", 32 * 1024, 0);
-    if (g_net < 0) return -1;
+    if (g_net < 0) { set_detail(detail, detail_cap, "net_pool", g_net); return -1; }
     g_ssl = sceSslInit(256 * 1024);
-    if (g_ssl < 0) return -1;
+    if (g_ssl < 0) { set_detail(detail, detail_cap, "ssl_init", g_ssl); return -1; }
     g_http = sceHttp2Init(g_net, g_ssl, 256 * 1024, 1);
-    return g_http < 0 ? -1 : 0;
+    if (g_http < 0) { set_detail(detail, detail_cap, "http2_init", g_http); return -1; }
+    if (detail && detail_cap) detail[0] = 0;
+    return 0;
 }
 static sb_status tx_download(void *ctx, const char *url, sb_sink sink,
-                             void *sink_ctx, long *http_status) {
+                             void *sink_ctx, long *http_status,
+                             char *detail, size_t detail_cap) {
     (void)ctx; *http_status = 0;
-    if (http2_ensure()) return SB_ERR_TRANSPORT;
+    if (detail && detail_cap) detail[0] = 0;
+    if (http2_ensure(detail, detail_cap)) return SB_ERR_TRANSPORT;
     int tmpl = sceHttp2CreateTemplate(g_http, "mini-ps5-store-backend/0.2",
                                       3, 1);
-    if (tmpl < 0) return SB_ERR_TRANSPORT;
+    if (tmpl < 0) { set_detail(detail, detail_cap, "template", tmpl); return SB_ERR_TRANSPORT; }
+    sceHttp2SetAutoRedirect(tmpl, 1); /* best effort: follow 3xx */
     int req = sceHttp2CreateRequestWithURL(tmpl, "GET", url, 0);
-    if (req < 0) { sceHttp2DeleteTemplate(tmpl); return SB_ERR_TRANSPORT; }
+    if (req < 0) {
+        set_detail(detail, detail_cap, "request", req);
+        sceHttp2DeleteTemplate(tmpl); return SB_ERR_TRANSPORT;
+    }
     sb_status st = SB_OK;
-    int status = 0;
-    if (sceHttp2SendRequest(req, NULL, 0) ||
-        sceHttp2GetStatusCode(req, &status)) st = SB_ERR_TRANSPORT;
+    int status = 0, rc;
+    if ((rc = sceHttp2SendRequest(req, NULL, 0)) != 0) {
+        set_detail(detail, detail_cap, "send", rc); st = SB_ERR_TRANSPORT;
+    } else if ((rc = sceHttp2GetStatusCode(req, &status)) != 0) {
+        set_detail(detail, detail_cap, "status", rc); st = SB_ERR_TRANSPORT;
+    }
     *http_status = status;
     if (st == SB_OK && status == 200) {
-        unsigned char buf[16384]; int n;
+        unsigned char buf[16384]; int n = 0;
         while ((n = sceHttp2ReadData(req, buf, sizeof buf)) > 0)
-            if (sink(sink_ctx, buf, (size_t)n)) { st = SB_ERR_TRANSPORT; break; }
-        if (n < 0) st = SB_ERR_TRANSPORT;
+            if (sink(sink_ctx, buf, (size_t)n)) {
+                set_detail(detail, detail_cap, "sink", -1);
+                st = SB_ERR_TRANSPORT; break;
+            }
+        if (n < 0 && st == SB_OK) {
+            set_detail(detail, detail_cap, "read", n);
+            st = SB_ERR_TRANSPORT;
+        }
+    } else if (st == SB_OK) {
+        /* Non-200 (e.g. catalog ELF not uploaded yet -> 404): core
+         * reports download_http_<status>; log it here too. */
+        char m[160];
+        snprintf(m, sizeof m, "Mini PS5 Store backend download http=%d %s",
+                 status, url);
+        blog(m);
     }
     sceHttp2DeleteRequest(req);
     sceHttp2DeleteTemplate(tmpl);

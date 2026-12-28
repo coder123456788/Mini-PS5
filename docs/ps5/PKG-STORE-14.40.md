@@ -75,3 +75,18 @@ PS5_PAYLOAD_SDK=/path/to/sdk make -C homebrew/store-backend payload
 3. When a 14.40 daemon exists: implement `sb_daemon_iface` against
    its documented IPC, health flips to `native_store_usable=true`,
    open the unmodified native Store.
+
+Download debug 2026-12-28 (live catalog check): only
+`mini-ps5-payload.elf` (Diagnostics) exists in
+`payload-repo/` on GitHub (200, 111,864 bytes);
+`pkg-manager-mini.elf` and `mini-ps5-store.elf` return
+**404** — their ELFs were never uploaded, so those installs
+cannot succeed until the owner uploads both files with exactly
+those names into `payload-repo/`. The console error was still
+`download_transport_error` rather than `download_http_404`, so
+the SceHttp2 stage also fails before/without a status; the
+transport now surfaces stage + sce code in the job error
+(`download_transport_error:send=0x...`), logs every stage to
+`backend.log`, tolerates already-initialised net, and enables
+auto-redirect. Retest Diagnostics first (its URL is live),
+then Store/PKG Manager after upload.
