@@ -11,7 +11,7 @@ $(ELF): main.c
 ifndef PS5_PAYLOAD_SDK
 	$(error PS5_PAYLOAD_SDK is undefined)
 endif
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ main.c -lkernel_sys
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ main.c -lkernel_sys -lSceAppInstUtil
 clean:
 	rm -f $(ELF)
 .PHONY: all clean

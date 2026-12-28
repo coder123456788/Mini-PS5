@@ -1,4 +1,7 @@
 /* Mini PS5 Store payload: homebrew store for firmware 14.40.
+ * On startup it also installs its home-screen tile (Media tab,
+ * deeplink to http://127.0.0.1:8845/); pkg-source/ holds the same
+ * tile as an installable .pkg source tree.
  *
  * Why not fork the LightningMods Store app (NPXS39041)? It is GPL-3.0
  * open source, but as a sandboxed PS5 app it needs etaHEN's
@@ -21,6 +24,9 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <sys/stat.h>
+#include <ps5/kernel.h>
+#include "icon0.h"
 
 #define STORE_PORT 8845
 #define PLDMGR_PORT 8084
@@ -119,6 +125,66 @@ static char *pldmgr(const char *method, const char *path)
     return out;
 }
 
+
+/* Home-screen tile: same deeplink shortcut mechanism Payload Manager
+ * and PKG Manager use. Writes /user/app/MPST00001/sce_sys/{param.json,
+ * icon0.png} and registers the title; the tile (Media tab) opens the
+ * store UI at http://127.0.0.1:8845/ in the console browser. This is
+ * what the .pkg in pkg-source/ installs too; doing it from the payload
+ * means the tile appears even without installing the package. No
+ * etaHEN involved: a payload process may write /user/app and call
+ * sceAppInstUtil directly. */
+static const char TILE_PARAM_JSON[] =
+    "{\n"
+    "    \"titleId\": \"MPST00001\",\n"
+    "    \"applicationCategoryType\": 65536,\n"
+    "    \"deeplinkUri\": \"http://127.0.0.1:8845/\",\n"
+    "    \"localizedParameters\": {\n"
+    "        \"defaultLanguage\": \"en-US\",\n"
+    "        \"en-US\": { \"titleName\": \"Mini PS5 Store\" }\n"
+    "    }\n"
+    "}\n";
+
+int sceAppInstUtilInitialize(void);
+int sceAppInstUtilTerminate(void);
+int sceAppInstUtilAppInstallAll(void *);
+
+static int write_file(const char *path, const void *data, size_t len)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f) return -1;
+    int ok = fwrite(data, 1, len, f) == len;
+    return fclose(f) == 0 && ok ? 0 : -1;
+}
+
+static void install_tile(void)
+{
+    mkdir("/user/app/MPST00001", 0755);
+    mkdir("/user/app/MPST00001/sce_sys", 0755);
+    if (write_file("/user/app/MPST00001/sce_sys/param.json",
+                   TILE_PARAM_JSON, sizeof(TILE_PARAM_JSON) - 1) != 0 ||
+        write_file("/user/app/MPST00001/sce_sys/icon0.png",
+                   STORE_ICON_PNG, STORE_ICON_PNG_LEN) != 0) {
+        notify("Mini PS5 Store: tile files failed");
+        return;
+    }
+    if (sceAppInstUtilInitialize() != 0) {
+        notify("Mini PS5 Store: tile register init failed");
+        return;
+    }
+    int (*install_title_dir)(const char *, const char *, void *) = NULL;
+    uint32_t handle = 0;
+    if (!kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx", &handle))
+        install_title_dir = (void *)kernel_dynlib_resolve(-1, handle,
+                                                           "Wudg3Xe3heE");
+    int rc = install_title_dir
+        ? install_title_dir("MPST00001", "/user/app/", NULL)
+        : sceAppInstUtilAppInstallAll(NULL);
+    sceAppInstUtilTerminate();
+    notify(rc == 0 ? "Mini PS5 Store tile ready (Media tab)"
+                   : "Mini PS5 Store: tile register failed");
+}
+
 static void send_resp(int c, const char *type, const char *body)
 {
     char hdr[256];
@@ -154,6 +220,7 @@ int main(void)
         notify("Mini PS5 Store: port 8845 unavailable (already running?)");
         return 1;
     }
+    install_tile();
     notify("Mini PS5 Store ready on port 8845");
     for (;;) {
         int c = accept(srv, NULL, NULL);

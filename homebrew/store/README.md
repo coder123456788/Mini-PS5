@@ -31,3 +31,23 @@ PS5_PAYLOAD_SDK=/path/to/sdk LLVM_CONFIG=/usr/lib/llvm-18/bin/llvm-config make
 
 Install from the Mini PS5 Payloads source in Payload Manager, launch
 it, then open `http://<console-ip>:8845/` on a phone or PC.
+
+## Home-screen tile and .pkg
+
+On startup the payload installs its own tile: it writes
+`/user/app/MPST00001/sce_sys/param.json` + `icon0.png` and registers
+the title with `sceAppInstUtil` (the same deeplink shortcut mechanism
+Payload Manager and PKG Manager use). The tile appears in the Media
+tab as **Mini PS5 Store** and opens `http://127.0.0.1:8845/` in the
+console browser. The store payload must be running (autoload it) for
+the page to load.
+
+`pkg-source/` is the same tile as an installable package source tree
+(title `MPST00001`, content `IV9999-MPST00001_00-MINIPS5STORE0001`,
+`applicationCategoryType` 65536, `deeplinkUri` to port 8845, 0-byte
+`eboot.bin` — no code runs, so no etaHEN/app-jailbreak is needed).
+Build it with `pkg-source/build-pkg.sh` (.NET 10 +
+SvenGDK/LibProsperoPKG, GPL-3.0), then install the `.pkg` with PKG
+Manager. A native sandboxed store app is not possible on 14.40
+without etaHEN's app-jailbreak daemon; the deeplink tile plus the
+privileged payload backend is the working equivalent.

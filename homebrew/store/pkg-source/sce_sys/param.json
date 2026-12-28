@@ -1,0 +1,12 @@
+{
+    "titleId": "MPST00001",
+    "contentId": "IV9999-MPST00001_00-MINIPS5STORE0001",
+    "applicationCategoryType": 65536,
+    "deeplinkUri": "http://127.0.0.1:8845/",
+    "localizedParameters": {
+        "defaultLanguage": "en-US",
+        "en-US": {
+            "titleName": "Mini PS5 Store"
+        }
+    }
+}
