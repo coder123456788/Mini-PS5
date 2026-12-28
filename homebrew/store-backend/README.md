@@ -49,6 +49,15 @@ v1.5.1-mini1 / Mini PS5 Store v0.2.0 all `available`.
 time. Not yet console-verified: SceHttp2 download, file write
 and both install dispatches.
 
+Install page console test 2026-12-28 (build `2d6b0e5`, owner
+screenshot): `GET /` on port 8847 renders the catalog with
+Install buttons; tapping Install on Mini PS5 Store v0.2.0
+**failed** with `state: failed`, `attempts: 1`, `bytes: 0`,
+`error: download_transport_error`. Page + POST route work on
+console; SceHttp2 download transport does not yet (0 bytes),
+so checksum/dispatch were never reached. Next: log the
+SceHttp2 error code.
+
 Console test 2026-12-28: port 8846 unavailable, no stage info.
 Hardened: catalog/queue/buffers static (were ~60KB on the payload
 main stack), SIGPIPE ignored, 5s client recv/send timeouts,
