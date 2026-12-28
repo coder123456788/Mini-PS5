@@ -467,10 +467,16 @@ First owner retail data point recorded in
 the target PS5 Slim, firmware confirmed still 14.40,
 `payload.elf`/`pldmgr.elf`/`elfldr.elf` shown running, and
 PKG-Manager v1.5.1 / BFpilot v0.5.2 / ps5-homeassistant v0.3.0
-shown with green checks. Exact chain/source/version/hash,
-crash/retry history, success rate and FPKG launch/install result
-are unreported; whether `payload.elf` is kstuff and whether an
-FPKG/homebrew launched were answered with a single combined
-"Yes" and are not individually proven. This does not establish
-that hash `e455ad24…c0a` was tested. Verdict NO-GO unchanged; no
+shown with green checks. Artefact identity resolved the same
+evening: the owner-supplied `kstuff.elf` reported launching on the
+console is 2,032,824 bytes with SHA-256
+`67baa70188b0949ea905c0090f4bc9f72e9baf39eae5c90e3e3fc8d4f272b4de`,
+an exact match to the ReSo72 porter artefact recorded in
+`PORTER-PROVENANCE-14.40.md` (hash only; the ELF is not vendored,
+no licence). So the porter artefact is documented launching on
+the owner's retail Slim 14.40 per owner report plus hash match.
+Entry chain source/version, crash/retry history, success rate and
+FPKG launch/install result remain unreported. This does not
+establish that Mini-PS5's reproducible hash `e455ad24…c0a` was
+tested. Verdict NO-GO for that hash unchanged; no
 hypervisor/Linux progress.
