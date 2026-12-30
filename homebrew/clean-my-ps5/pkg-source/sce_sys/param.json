@@ -1,0 +1,12 @@
+{
+    "titleId": "CLMP00001",
+    "contentId": "IV9999-CLMP00001_00-CLEANMYPS5APP001",
+    "applicationCategoryType": 65536,
+    "deeplinkUri": "http://127.0.0.1:8851/",
+    "localizedParameters": {
+        "defaultLanguage": "en-US",
+        "en-US": {
+            "titleName": "CleanMyPS5"
+        }
+    }
+}
